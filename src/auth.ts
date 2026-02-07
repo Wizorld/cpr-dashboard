@@ -5,6 +5,7 @@ import authConfig from "./auth.config";
 import Nodemailer from "next-auth/providers/nodemailer";
 import { DefaultSession } from "next-auth";
 
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
     ...authConfig,
     adapter: PrismaAdapter(prisma),
