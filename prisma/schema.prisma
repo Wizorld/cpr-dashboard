@@ -1,0 +1,150 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String          @id @default(cuid())
+  name          String?
+  email         String?         @unique
+  emailVerified DateTime?
+  image         String?
+  phone         String?
+  role          String          @default("ADMIN") // SYSTEM_ADMIN, ADMIN, INSTRUCTOR, TRAINEE
+  shaId         String?         @unique
+  createdById   String?         // Admin who created this trainee
+  createdBy     User?           @relation("CreatedUsers", fields: [createdById], references: [id])
+  createdUsers  User[]          @relation("CreatedUsers")
+  accounts      Account[]
+  sessions      Session[]
+  activationTokens ActivationToken[]
+  deviceRequests   DeviceRequest[] @relation("DeviceRequests")
+  exams            Exam[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model DeviceRequest {
+  id            String   @id @default(cuid())
+  quantity      Int
+  days          Int
+  status        String   @default("PENDING") // PENDING, APPROVED, DELIVERED, REJECTED
+  deliveredAt   DateTime?
+  requestedById String
+  requestedBy   User     @relation("DeviceRequests", fields: [requestedById], references: [id])
+  devices       Device[]
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Device {
+  id              String   @id @default(cuid())
+  slotLabel       String   // "Device 1", "Device 2", etc.
+  deviceId        String?  @unique // physical device ID, set during activation
+  verificationId  String?  // verification ID for admin activation validation
+  status          String   @default("AVAILABLE") // AVAILABLE, ASSIGNED, ACTIVE, EXPIRED
+  requestId       String
+  request         DeviceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  subscriptions   Subscription[]
+  activationTokens ActivationToken[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Subscription {
+  id        String   @id @default(cuid())
+  deviceId  String
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  startDate DateTime
+  endDate   DateTime
+  status    String   @default("ACTIVE") // ACTIVE, EXPIRED, CANCELLED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ActivationToken {
+  id              String    @id @default(cuid())
+  token           String    @unique
+  userId          String
+  deviceId        String
+  device          Device    @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  createdAt       DateTime  @default(now())
+  expiresAt       DateTime
+  usedAt          DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DeviceStock {
+  id              String   @id @default(cuid())
+  deviceId        String   @unique // physical ID e.g. CPR-DEV-001
+  verificationId  String?  @unique // verification ID for admin activation validation
+  name            String   // friendly name e.g. "CPR Manikin A1"
+  status          String   @default("AVAILABLE") // AVAILABLE, ASSIGNED
+  assignedTo      String?  // Device.id when assigned to an admin's slot
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model Exam {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenId         String
+  status          String    @default("STARTED") // STARTED, COMPLETED
+  streamingUrl    String?   // live stream URL while exam is in progress
+  avgDepth        Float?    // filled on completion
+  avgRate         Float?    // filled on completion
+  score           Float?    // filled on completion
+  duration        Int?      // filled on completion
+  depthData       Json?     // filled on completion
+  rateData        Json?     // filled on completion
+  startedAt       DateTime  @default(now())
+  completedAt     DateTime?
+  createdAt       DateTime  @default(now())
+}
