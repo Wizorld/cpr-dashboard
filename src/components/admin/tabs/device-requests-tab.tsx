@@ -3,8 +3,8 @@
 import { useState, useMemo } from "react";
 import { Paper, Table, Badge, Button, Group, Text, Modal, TextInput, Stack, Pagination, Alert } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconPlus, IconSearch, IconAlertCircle } from "@tabler/icons-react";
-import { createDeviceRequest } from "@/lib/admin-actions";
+import { IconPlus, IconSearch, IconAlertCircle, IconArrowBack } from "@tabler/icons-react";
+import { createDeviceRequest, requestReturn } from "@/lib/admin-actions";
 
 const PAGE_SIZE = 10;
 
@@ -13,16 +13,20 @@ const statusColors: Record<string, string> = {
   APPROVED: "blue",
   DELIVERED: "green",
   REJECTED: "red",
+  RETURN_REQUESTED: "orange",
+  RETURNED: "gray",
 };
 
 export function DeviceRequestsTab({ requests }: { requests: any[] }) {
   const [opened, { open, close }] = useDisclosure(false);
   const [loading, setLoading] = useState(false);
+  const [returnLoadingId, setReturnLoadingId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState("");
   const [days, setDays] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
+  const [returnError, setReturnError] = useState("");
 
   const filteredRequests = useMemo(() => {
     if (!search.trim()) return requests;
@@ -59,6 +63,21 @@ export function DeviceRequestsTab({ requests }: { requests: any[] }) {
     }
   };
 
+  const handleRequestReturn = async (requestId: string) => {
+    setReturnLoadingId(requestId);
+    setReturnError("");
+    try {
+      const result = await requestReturn(requestId);
+      if (result?.error) {
+        setReturnError(result.error);
+      }
+    } catch (err: any) {
+      setReturnError(err.message || "Failed to request return");
+    } finally {
+      setReturnLoadingId(null);
+    }
+  };
+
   return (
     <>
       <Paper shadow="xs" radius="md" withBorder>
@@ -79,6 +98,12 @@ export function DeviceRequestsTab({ requests }: { requests: any[] }) {
           </Button>
         </Group>
 
+        {returnError && (
+          <Alert color="red" icon={<IconAlertCircle size={16} />} m="md" withCloseButton onClose={() => setReturnError("")}>
+            {returnError}
+          </Alert>
+        )}
+
         {filteredRequests.length === 0 ? (
           <Text ta="center" c="dimmed" py="xl" size="sm">
             {search ? "No requests match your search." : "No device requests yet."}
@@ -94,6 +119,7 @@ export function DeviceRequestsTab({ requests }: { requests: any[] }) {
                   <Table.Th>Status</Table.Th>
                   <Table.Th>Devices</Table.Th>
                   <Table.Th>Delivered At</Table.Th>
+                  <Table.Th>Actions</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
@@ -118,6 +144,26 @@ export function DeviceRequestsTab({ requests }: { requests: any[] }) {
                     </Table.Td>
                     <Table.Td c="dimmed">
                       {r.deliveredAt ? new Date(r.deliveredAt).toISOString().split("T")[0] : "—"}
+                    </Table.Td>
+                    <Table.Td>
+                      {r.status === "DELIVERED" && (
+                        <Button
+                          size="compact-xs"
+                          variant="light"
+                          color="orange"
+                          leftSection={<IconArrowBack size={12} />}
+                          loading={returnLoadingId === r.id}
+                          onClick={() => handleRequestReturn(r.id)}
+                        >
+                          Request Return
+                        </Button>
+                      )}
+                      {r.status === "RETURN_REQUESTED" && (
+                        <Text size="xs" c="dimmed">Awaiting pickup</Text>
+                      )}
+                      {r.status === "RETURNED" && (
+                        <Badge color="gray" variant="light" size="xs">Returned</Badge>
+                      )}
                     </Table.Td>
                   </Table.Tr>
                 ))}

@@ -252,3 +252,41 @@ export async function getTraineeExams(userId: string) {
     orderBy: { completedAt: "desc" },
   });
 }
+
+// ── Return Request ──
+
+export async function requestReturn(requestId: string) {
+  const session = await requireAdmin();
+
+  const request = await prisma.deviceRequest.findUnique({
+    where: { id: requestId },
+    include: { devices: { include: { subscriptions: { orderBy: { endDate: "desc" }, take: 1 } } } },
+  });
+
+  if (!request || request.requestedById !== session.user.id) {
+    return { error: "Request not found or unauthorized." };
+  }
+
+  if (request.status !== "DELIVERED") {
+    return { error: "Only delivered requests can be returned." };
+  }
+
+  // Check if all subscriptions have ended
+  const now = new Date();
+  const hasActiveSubscription = request.devices.some((device) => {
+    const latestSub = device.subscriptions[0];
+    return latestSub && latestSub.endDate > now;
+  });
+
+  if (hasActiveSubscription) {
+    return { error: "Cannot return until subscription end date has passed." };
+  }
+
+  await prisma.deviceRequest.update({
+    where: { id: requestId },
+    data: { status: "RETURN_REQUESTED" },
+  });
+
+  revalidatePath("/admin");
+  return { success: true };
+}

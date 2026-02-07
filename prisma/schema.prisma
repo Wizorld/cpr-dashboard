@@ -73,7 +73,7 @@ model DeviceRequest {
   id            String   @id @default(cuid())
   quantity      Int
   days          Int
-  status        String   @default("PENDING") // PENDING, APPROVED, DELIVERED, REJECTED
+  status        String   @default("PENDING") // PENDING, APPROVED, DELIVERED, REJECTED, RETURN_REQUESTED, RETURNED
   deliveredAt   DateTime?
   requestedById String
   requestedBy   User     @relation("DeviceRequests", fields: [requestedById], references: [id])

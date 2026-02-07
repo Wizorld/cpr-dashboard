@@ -165,15 +165,62 @@ export async function getAllAdmins() {
 
 export async function getSystemStats() {
   await requireSystemAdmin();
-  const [totalAdmins, totalTrainees, totalDevices, totalExams, pendingRequests, stockAvailable, stockTotal] =
+  const [totalAdmins, totalTrainees, totalDevices, totalExams, pendingRequests, returnRequests, stockAvailable, stockTotal] =
     await Promise.all([
       prisma.user.count({ where: { role: "ADMIN" } }),
       prisma.user.count({ where: { role: "TRAINEE" } }),
       prisma.device.count(),
       prisma.exam.count(),
       prisma.deviceRequest.count({ where: { status: "PENDING" } }),
+      prisma.deviceRequest.count({ where: { status: "RETURN_REQUESTED" } }),
       prisma.deviceStock.count({ where: { status: "AVAILABLE" } }),
       prisma.deviceStock.count(),
     ]);
-  return { totalAdmins, totalTrainees, totalDevices, totalExams, pendingRequests, stockAvailable, stockTotal };
+  return { totalAdmins, totalTrainees, totalDevices, totalExams, pendingRequests, returnRequests, stockAvailable, stockTotal };
+}
+
+// ── Return Processing ──
+
+export async function confirmReturn(requestId: string) {
+  await requireSystemAdmin();
+
+  const request = await prisma.deviceRequest.findUnique({
+    where: { id: requestId },
+    include: { devices: true },
+  });
+
+  if (!request || request.status !== "RETURN_REQUESTED") {
+    return { error: "Request not found or not in return requested status." };
+  }
+
+  // Get all device IDs assigned to this request
+  const deviceIds = request.devices.map((d) => d.deviceId).filter(Boolean) as string[];
+
+  await prisma.$transaction([
+    // Update request status
+    prisma.deviceRequest.update({
+      where: { id: requestId },
+      data: { status: "RETURNED" },
+    }),
+    // Cancel any remaining subscriptions
+    prisma.subscription.updateMany({
+      where: { device: { requestId }, status: "ACTIVE" },
+      data: { status: "CANCELLED" },
+    }),
+    // Reset device slots
+    prisma.device.updateMany({
+      where: { requestId },
+      data: { status: "EXPIRED" },
+    }),
+    // Return stock items to available
+    ...deviceIds.map((deviceId) =>
+      prisma.deviceStock.update({
+        where: { deviceId },
+        data: { status: "AVAILABLE", assignedTo: null },
+      })
+    ),
+  ]);
+
+  revalidatePath("/system-admin");
+  return { success: true };
 }

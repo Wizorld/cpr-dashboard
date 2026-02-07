@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import { Paper, Table, Badge, Button, Group, Text, TextInput, Pagination, Stack, Modal, Alert, Checkbox } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconSearch, IconCheck, IconX, IconAlertCircle, IconTruckDelivery } from "@tabler/icons-react";
-import { approveAndAssign, rejectRequest, deliverRequest } from "@/lib/system-admin-actions";
+import { IconSearch, IconCheck, IconX, IconAlertCircle, IconTruckDelivery, IconPackageImport } from "@tabler/icons-react";
+import { approveAndAssign, rejectRequest, deliverRequest, confirmReturn } from "@/lib/system-admin-actions";
 
 const PAGE_SIZE = 10;
 
@@ -13,6 +14,8 @@ const statusColors: Record<string, string> = {
   APPROVED: "blue",
   DELIVERED: "green",
   REJECTED: "red",
+  RETURN_REQUESTED: "orange",
+  RETURNED: "gray",
 };
 
 interface Props {
@@ -21,6 +24,7 @@ interface Props {
 }
 
 export function SystemRequestsTab({ requests, stock }: Props) {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [loadingId, setLoadingId] = useState<string | null>(null);
@@ -50,12 +54,32 @@ export function SystemRequestsTab({ requests, stock }: Props) {
 
   const handleReject = async (id: string) => {
     setLoadingId(id);
-    try { await rejectRequest(id); } finally { setLoadingId(null); }
+    try {
+      await rejectRequest(id);
+      router.refresh();
+    } finally {
+      setLoadingId(null);
+    }
   };
 
   const handleDeliver = async (id: string) => {
     setLoadingId(id);
-    try { await deliverRequest(id); } finally { setLoadingId(null); }
+    try {
+      await deliverRequest(id);
+      router.refresh();
+    } finally {
+      setLoadingId(null);
+    }
+  };
+
+  const handleConfirmReturn = async (id: string) => {
+    setLoadingId(id);
+    try {
+      await confirmReturn(id);
+      router.refresh();
+    } finally {
+      setLoadingId(null);
+    }
   };
 
   const openApproveModal = (request: any) => {
@@ -87,6 +111,7 @@ export function SystemRequestsTab({ requests, stock }: Props) {
         setApproveError(result.error);
       } else {
         closeApprove();
+        router.refresh();
       }
     } catch (err: any) {
       setApproveError(err.message || "Failed to approve");
@@ -189,6 +214,19 @@ export function SystemRequestsTab({ requests, stock }: Props) {
                         >
                           Deliver
                         </Button>
+                      )}
+                      {r.status === "RETURN_REQUESTED" && (
+                        <Button
+                          size="compact-xs" variant="light" color="teal"
+                          leftSection={<IconPackageImport size={12} />}
+                          loading={loadingId === r.id}
+                          onClick={() => handleConfirmReturn(r.id)}
+                        >
+                          Confirm Return
+                        </Button>
+                      )}
+                      {r.status === "RETURNED" && (
+                        <Badge color="gray" variant="light" size="xs">Returned</Badge>
                       )}
                     </Table.Td>
                   </Table.Tr>
