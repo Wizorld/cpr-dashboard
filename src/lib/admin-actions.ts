@@ -15,7 +15,7 @@ async function requireAdmin() {
 
 // ── Device Requests ──
 
-export async function createDeviceRequest(data: { quantity: number; days: number }) {
+export async function createDeviceRequest(data: { quantity: number; days: number }): Promise<{ success: boolean; error?: string }> {
   const session = await requireAdmin();
   await prisma.deviceRequest.create({
     data: {

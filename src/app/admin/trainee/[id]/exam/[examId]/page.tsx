@@ -47,7 +47,7 @@ export default async function ExamDashboardPage({ params }: { params: Promise<{ 
     select: { id: true },
   });
 
-  const attemptNumber = allExams.findIndex(e => e.id === examId) + 1;
+  const attemptNumber = allExams.findIndex((e: { id: string }) => e.id === examId) + 1;
 
   return (
     <ExamDashboardWrapper
