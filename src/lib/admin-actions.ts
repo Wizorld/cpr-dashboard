@@ -42,24 +42,12 @@ export async function getDeviceRequests() {
 
 // ── Devices & Subscriptions ──
 
-const MAX_ACTIVE_DEVICES = 2;
-
 export async function activateDevice(data: {
   deviceSlotId: string;
   startDate: string;
   verificationId: string;
 }) {
   const session = await requireAdmin();
-
-  const activeCount = await prisma.device.count({
-    where: {
-      status: "ACTIVE",
-      request: { requestedById: session.user.id },
-    },
-  });
-  if (activeCount >= MAX_ACTIVE_DEVICES) {
-    return { error: `Maximum ${MAX_ACTIVE_DEVICES} devices can be active at a time.` };
-  }
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);

@@ -56,6 +56,18 @@ export async function approveAndAssign(requestId: string, stockItemIds: string[]
     return { error: "Some selected devices are no longer available in stock." };
   }
 
+  // Check if any of these deviceIds are already assigned to existing Device records
+  const existingDeviceIds = stockItems.map((item) => item.deviceId);
+  const existingDevices = await prisma.device.findMany({
+    where: { deviceId: { in: existingDeviceIds } },
+    select: { deviceId: true },
+  });
+
+  if (existingDevices.length > 0) {
+    const conflictingIds = existingDevices.map((d) => d.deviceId).join(", ");
+    return { error: `Device(s) already assigned: ${conflictingIds}. Please select different stock items or clear existing assignments.` };
+  }
+
   const deviceData = stockItems.map((item, i) => ({
     slotLabel: `Device ${i + 1}`,
     deviceId: item.deviceId,
@@ -207,11 +219,13 @@ export async function confirmReturn(requestId: string) {
       where: { device: { requestId }, status: "ACTIVE" },
       data: { status: "CANCELLED" },
     }),
-    // Reset device slots
-    prisma.device.updateMany({
-      where: { requestId },
-      data: { status: "EXPIRED" },
-    }),
+    // Clear deviceId from device slots so stock can be reassigned
+    ...request.devices.map((device) =>
+      prisma.device.update({
+        where: { id: device.id },
+        data: { status: "EXPIRED", deviceId: null, verificationId: null },
+      })
+    ),
     // Return stock items to available
     ...deviceIds.map((deviceId) =>
       prisma.deviceStock.update({

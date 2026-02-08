@@ -37,7 +37,7 @@ export function DevicesTab({ devices, availableDevices }: DevicesTabProps) {
     return now >= subStart && now <= subEnd;
   }).length;
 
-  const canActivate = activeCount < 2 && availableDevices.length > 0;
+  const canActivate = availableDevices.length > 0;
 
   // Min date = today
   const today = new Date();
@@ -132,8 +132,8 @@ export function DevicesTab({ devices, availableDevices }: DevicesTabProps) {
         <Group justify="space-between" p="md" style={{ borderBottom: "1px solid var(--mantine-color-gray-2)" }}>
           <Group gap="md">
             <Text fw={600}>Devices</Text>
-            <Badge color={activeCount >= 2 ? "red" : "green"} variant="light" size="sm">
-              {activeCount}/2 Active
+            <Badge color="green" variant="light" size="sm">
+              {activeCount} Active
             </Badge>
             <TextInput
               placeholder="Search by slot, device ID..."
@@ -149,11 +149,7 @@ export function DevicesTab({ devices, availableDevices }: DevicesTabProps) {
           </Button>
         </Group>
 
-        {!canActivate && activeCount >= 2 && (
-          <Alert color="yellow" icon={<IconInfoCircle size={16} />} m="md">
-            Maximum 2 devices can be active at a time.
-          </Alert>
-        )}
+
 
         {filteredDevices.length === 0 ? (
           <Text ta="center" c="dimmed" py="xl" size="sm">
