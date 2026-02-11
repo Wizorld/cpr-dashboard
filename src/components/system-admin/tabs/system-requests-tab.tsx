@@ -2,20 +2,20 @@
 
 import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
-import { Paper, Table, Badge, Button, Group, Text, TextInput, Pagination, Stack, Modal, Alert, Checkbox } from "@mantine/core";
+import { Paper, Table, Badge, Button, Group, Text, TextInput, Pagination, Stack, Modal, Alert, Checkbox, ScrollArea, Box } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconSearch, IconCheck, IconX, IconAlertCircle, IconTruckDelivery, IconPackageImport } from "@tabler/icons-react";
+import { IconSearch, IconCheck, IconX, IconAlertCircle, IconTruckDelivery, IconPackageImport, IconPackage } from "@tabler/icons-react";
 import { approveAndAssign, rejectRequest, deliverRequest, confirmReturn } from "@/lib/system-admin-actions";
 
 const PAGE_SIZE = 10;
 
-const statusColors: Record<string, string> = {
-  PENDING: "yellow",
-  APPROVED: "blue",
-  DELIVERED: "green",
-  REJECTED: "red",
-  RETURN_REQUESTED: "orange",
-  RETURNED: "gray",
+const statusStyles: Record<string, { bg: string; color: string }> = {
+  PENDING: { bg: "rgba(255, 149, 0, 0.1)", color: "#ff9500" },
+  APPROVED: { bg: "rgba(0, 122, 255, 0.1)", color: "#007aff" },
+  DELIVERED: { bg: "rgba(52, 199, 89, 0.1)", color: "#34c759" },
+  REJECTED: { bg: "rgba(255, 59, 48, 0.1)", color: "#ff3b30" },
+  RETURN_REQUESTED: { bg: "rgba(255, 149, 0, 0.1)", color: "#ff9500" },
+  RETURNED: { bg: "rgba(142, 142, 147, 0.1)", color: "#8e8e93" },
 };
 
 interface Props {
@@ -29,7 +29,6 @@ export function SystemRequestsTab({ requests, stock }: Props) {
   const [page, setPage] = useState(1);
   const [loadingId, setLoadingId] = useState<string | null>(null);
 
-  // Approve modal
   const [approveOpened, { open: openApprove, close: closeApprove }] = useDisclosure(false);
   const [approveReq, setApproveReq] = useState<any>(null);
   const [selectedStockIds, setSelectedStockIds] = useState<string[]>([]);
@@ -122,120 +121,165 @@ export function SystemRequestsTab({ requests, stock }: Props) {
 
   return (
     <>
-      <Paper shadow="xs" radius="md" withBorder>
-        <Group justify="space-between" p="md" style={{ borderBottom: "1px solid var(--mantine-color-gray-2)" }}>
-          <Group gap="md">
-            <Text fw={600}>All Device Requests</Text>
+      <Paper style={{ background: "#ffffff" }}>
+        <Box p="lg" >
+          <Stack gap="md">
+            <Group gap="sm">
+              <div style={{
+                width: 32,
+                height: 32,
+                borderRadius: 8,
+                background: "linear-gradient(135deg, #007aff 0%, #0a84ff 100%)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}>
+                <IconPackage size={18} color="white" />
+              </div>
+              <Text fw={600} size="sm" c="#1d1d1f">All Device Requests</Text>
+              <Badge 
+                size="sm" 
+                radius="lg"
+                style={{ background: "rgba(0, 122, 255, 0.1)", color: "#007aff" }}
+              >
+                {requests.length} Total
+              </Badge>
+            </Group>
             <TextInput
-              placeholder="Search by admin, status..."
-              leftSection={<IconSearch size={14} />}
-              size="xs"
+              placeholder="Search requests..."
+              leftSection={<IconSearch size={16} color="#86868b" />}
+              size="sm"
+              radius="lg"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              style={{ width: 250 }}
+              style={{ maxWidth: 300 }}
+              styles={{
+                input: { background: "rgba(0, 0, 0, 0.03)", border: "none" },
+              }}
             />
-          </Group>
-        </Group>
+          </Stack>
+        </Box>
 
         {filteredRequests.length === 0 ? (
-          <Text ta="center" c="dimmed" py="xl" size="sm">
+          <Text ta="center" c="#86868b" py="xl" size="sm">
             {search ? "No requests match your search." : "No device requests yet."}
           </Text>
         ) : (
           <>
-            <Table striped highlightOnHover>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Date</Table.Th>
-                  <Table.Th>Admin</Table.Th>
-                  <Table.Th>Qty</Table.Th>
-                  <Table.Th>Days</Table.Th>
-                  <Table.Th>Status</Table.Th>
-                  <Table.Th>Devices</Table.Th>
-                  <Table.Th>Actions</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {paginatedRequests.map((r: any) => (
-                  <Table.Tr key={r.id}>
-                    <Table.Td c="dimmed">{new Date(r.createdAt).toISOString().split("T")[0]}</Table.Td>
-                    <Table.Td>
-                      <Stack gap={0}>
-                        <Text size="sm" fw={500}>{r.requestedBy?.name || "—"}</Text>
-                        <Text size="xs" c="dimmed">{r.requestedBy?.email}</Text>
-                      </Stack>
-                    </Table.Td>
-                    <Table.Td fw={500}>{r.quantity}</Table.Td>
-                    <Table.Td>{r.days}d</Table.Td>
-                    <Table.Td>
-                      <Badge color={statusColors[r.status] || "gray"} variant="light" size="sm">{r.status}</Badge>
-                    </Table.Td>
-                    <Table.Td>
-                      {r.devices?.length > 0 ? (
-                        <Group gap={4}>
-                          {r.devices.slice(0, 3).map((d: any) => (
-                            <Badge key={d.id} size="xs" variant="dot" color={d.status === "ACTIVE" ? "green" : "blue"}>
-                              {d.deviceId || d.slotLabel}
-                            </Badge>
-                          ))}
-                          {r.devices.length > 3 && (
-                            <Text size="xs" c="dimmed">+{r.devices.length - 3}</Text>
-                          )}
-                        </Group>
-                      ) : "—"}
-                    </Table.Td>
-                    <Table.Td>
-                      {r.status === "PENDING" && (
-                        <Group gap="xs">
-                          <Button
-                            size="compact-xs" variant="light" color="green"
-                            leftSection={<IconCheck size={12} />}
-                            onClick={() => openApproveModal(r)}
-                            disabled={availableStock.length < r.quantity}
-                          >
-                            Approve
-                          </Button>
-                          <Button
-                            size="compact-xs" variant="light" color="red"
-                            leftSection={<IconX size={12} />}
-                            loading={loadingId === r.id}
-                            onClick={() => handleReject(r.id)}
-                          >
-                            Reject
-                          </Button>
-                        </Group>
-                      )}
-                      {r.status === "APPROVED" && (
-                        <Button
-                          size="compact-xs" variant="light" color="blue"
-                          leftSection={<IconTruckDelivery size={12} />}
-                          loading={loadingId === r.id}
-                          onClick={() => handleDeliver(r.id)}
-                        >
-                          Deliver
-                        </Button>
-                      )}
-                      {r.status === "RETURN_REQUESTED" && (
-                        <Button
-                          size="compact-xs" variant="light" color="teal"
-                          leftSection={<IconPackageImport size={12} />}
-                          loading={loadingId === r.id}
-                          onClick={() => handleConfirmReturn(r.id)}
-                        >
-                          Confirm Return
-                        </Button>
-                      )}
-                      {r.status === "RETURNED" && (
-                        <Badge color="gray" variant="light" size="xs">Returned</Badge>
-                      )}
-                    </Table.Td>
+            <ScrollArea>
+              <Table style={{ minWidth: 750 }}>
+                <Table.Thead>
+                  <Table.Tr >
+                    <Table.Th>Date</Table.Th>
+                    <Table.Th>Admin</Table.Th>
+                    <Table.Th>Qty</Table.Th>
+                    <Table.Th>Days</Table.Th>
+                    <Table.Th>Status</Table.Th>
+                    <Table.Th>Devices</Table.Th>
+                    <Table.Th>Actions</Table.Th>
                   </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
+                </Table.Thead>
+                <Table.Tbody>
+                  {paginatedRequests.map((r: any) => {
+                    const style = statusStyles[r.status] || statusStyles.RETURNED;
+                    return (
+                      <Table.Tr key={r.id} >
+                        <Table.Td c="#86868b" style={{ whiteSpace: "nowrap" }}>{new Date(r.createdAt).toISOString().split("T")[0]}</Table.Td>
+                        <Table.Td>
+                          <Stack gap={0}>
+                            <Text size="xs" fw={500} lineClamp={1} c="#1d1d1f">{r.requestedBy?.name || "—"}</Text>
+                            <Text size="xs" c="#86868b" lineClamp={1}>{r.requestedBy?.email}</Text>
+                          </Stack>
+                        </Table.Td>
+                        <Table.Td fw={500} c="#1d1d1f">{r.quantity}</Table.Td>
+                        <Table.Td c="#1d1d1f">{r.days}d</Table.Td>
+                        <Table.Td>
+                          <Badge size="sm" radius="md" style={{ background: style.bg, color: style.color }}>{r.status}</Badge>
+                        </Table.Td>
+                        <Table.Td>
+                          {r.devices?.length > 0 ? (
+                            <Group gap={4} wrap="nowrap">
+                              {r.devices.slice(0, 2).map((d: any) => (
+                                <Badge 
+                                  key={d.id} 
+                                  size="xs" 
+                                  radius="md"
+                                  style={{ 
+                                    background: d.status === "ACTIVE" ? "rgba(52, 199, 89, 0.1)" : "rgba(0, 122, 255, 0.1)",
+                                    color: d.status === "ACTIVE" ? "#34c759" : "#007aff",
+                                  }}
+                                >
+                                  {d.deviceId || d.slotLabel}
+                                </Badge>
+                              ))}
+                              {r.devices.length > 2 && (
+                                <Text size="xs" c="#86868b">+{r.devices.length - 2}</Text>
+                              )}
+                            </Group>
+                          ) : "—"}
+                        </Table.Td>
+                        <Table.Td>
+                          {r.status === "PENDING" && (
+                            <Group gap={4} wrap="nowrap">
+                              <Button
+                                size="compact-xs" 
+                                radius="lg"
+                                leftSection={<IconCheck size={10} />}
+                                onClick={() => openApproveModal(r)}
+                                disabled={availableStock.length < r.quantity}
+                                style={{ background: "rgba(52, 199, 89, 0.1)", color: "#34c759", border: "none" }}
+                              >
+                                OK
+                              </Button>
+                              <Button
+                                size="compact-xs" 
+                                radius="lg"
+                                leftSection={<IconX size={10} />}
+                                loading={loadingId === r.id}
+                                onClick={() => handleReject(r.id)}
+                                style={{ background: "rgba(255, 59, 48, 0.1)", color: "#ff3b30", border: "none" }}
+                              >
+                                No
+                              </Button>
+                            </Group>
+                          )}
+                          {r.status === "APPROVED" && (
+                            <Button
+                              size="compact-xs" 
+                              radius="lg"
+                              leftSection={<IconTruckDelivery size={10} />}
+                              loading={loadingId === r.id}
+                              onClick={() => handleDeliver(r.id)}
+                              style={{ background: "rgba(0, 122, 255, 0.1)", color: "#007aff", border: "none" }}
+                            >
+                              Ship
+                            </Button>
+                          )}
+                          {r.status === "RETURN_REQUESTED" && (
+                            <Button
+                              size="compact-xs" 
+                              radius="lg"
+                              leftSection={<IconPackageImport size={10} />}
+                              loading={loadingId === r.id}
+                              onClick={() => handleConfirmReturn(r.id)}
+                              style={{ background: "rgba(48, 176, 199, 0.1)", color: "#30b0c7", border: "none" }}
+                            >
+                              Confirm
+                            </Button>
+                          )}
+                          {r.status === "RETURNED" && (
+                            <Badge size="sm" radius="md" style={{ background: "rgba(142, 142, 147, 0.1)", color: "#8e8e93" }}>Done</Badge>
+                          )}
+                        </Table.Td>
+                      </Table.Tr>
+                    );
+                  })}
+                </Table.Tbody>
+              </Table>
+            </ScrollArea>
             {totalPages > 1 && (
               <Group justify="center" p="md">
-                <Pagination total={totalPages} value={page} onChange={setPage} size="sm" />
+                <Pagination total={totalPages} value={page} onChange={setPage} size="sm" radius="lg" />
               </Group>
             )}
           </>
@@ -243,47 +287,67 @@ export function SystemRequestsTab({ requests, stock }: Props) {
       </Paper>
 
       {/* Approve & Assign Modal */}
-      <Modal opened={approveOpened} onClose={closeApprove} title="Approve & Assign Devices" centered size="md">
+      <Modal 
+        opened={approveOpened} 
+        onClose={closeApprove} 
+        title={<Text fw={600} c="#1d1d1f">Approve & Assign Devices</Text>}
+        centered 
+        size="md"
+        radius="xl"
+        overlayProps={{ backgroundOpacity: 0.3, blur: 8 }}
+      >
         <Stack gap="md">
-          <Text size="sm" c="dimmed">
+          <Text size="sm" c="#86868b">
             Select {approveReq?.quantity} device(s) from stock to assign to{" "}
-            <Text span fw={500}>{approveReq?.requestedBy?.name || approveReq?.requestedBy?.email}</Text>.
+            <Text span fw={500} c="#1d1d1f">{approveReq?.requestedBy?.name || approveReq?.requestedBy?.email}</Text>.
           </Text>
-          <Badge color="teal" variant="light" size="sm">
+          <Badge 
+            size="sm" 
+            radius="lg"
+            style={{ background: "rgba(48, 176, 199, 0.1)", color: "#30b0c7" }}
+          >
             {selectedStockIds.length}/{approveReq?.quantity} selected · {availableStock.length} in stock
           </Badge>
 
           {availableStock.length === 0 ? (
-            <Alert color="red" icon={<IconAlertCircle size={16} />}>No devices available in stock.</Alert>
+            <Alert color="red" icon={<IconAlertCircle size={16} />} radius="lg">No devices available in stock.</Alert>
           ) : (
-            <Paper withBorder radius="sm" p="xs" mah={300} style={{ overflow: "auto" }}>
+            <Paper p="sm" radius="lg" mah={300} style={{ overflow: "auto", background: "rgba(0, 0, 0, 0.02)" }}>
               <Stack gap="xs">
                 {availableStock.map((item) => (
                   <Checkbox
                     key={item.id}
                     label={
                       <Group gap="xs">
-                        <Text size="sm" ff="monospace" fw={500}>{item.deviceId}</Text>
-                        <Text size="xs" c="dimmed">{item.name}</Text>
+                        <Text size="sm" ff="monospace" fw={500} c="#1d1d1f">{item.deviceId}</Text>
+                        <Text size="xs" c="#86868b">{item.name}</Text>
                       </Group>
                     }
                     checked={selectedStockIds.includes(item.id)}
                     onChange={() => toggleStock(item.id)}
                     disabled={!selectedStockIds.includes(item.id) && selectedStockIds.length >= (approveReq?.quantity || 0)}
+                    styles={{
+                      input: { borderRadius: 6 },
+                    }}
                   />
                 ))}
               </Stack>
             </Paper>
           )}
 
-          {approveError && <Alert color="red" icon={<IconAlertCircle size={16} />}>{approveError}</Alert>}
+          {approveError && <Alert color="red" icon={<IconAlertCircle size={16} />} radius="lg">{approveError}</Alert>}
           <Button
-            color="green"
             leftSection={<IconCheck size={16} />}
             loading={approveLoading}
             onClick={handleApprove}
             disabled={selectedStockIds.length !== approveReq?.quantity}
             fullWidth
+            radius="lg"
+            size="md"
+            style={{ 
+              background: "linear-gradient(135deg, #34c759 0%, #30d158 100%)",
+              border: "none",
+            }}
           >
             Approve & Assign ({selectedStockIds.length}/{approveReq?.quantity})
           </Button>

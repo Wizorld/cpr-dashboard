@@ -35,7 +35,15 @@ export async function getDeviceRequests() {
     orderBy: { createdAt: "desc" },
     include: {
       requestedBy: { select: { name: true, email: true } },
-      devices: { select: { id: true, slotLabel: true, deviceId: true, status: true } },
+      devices: {
+        select: {
+          id: true,
+          slotLabel: true,
+          deviceId: true,
+          status: true,
+          subscriptions: { orderBy: { createdAt: "desc" }, take: 1 },
+        },
+      },
     },
   });
 }

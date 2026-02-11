@@ -1,12 +1,19 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Paper, Table, Badge, Button, Group, Text, Modal, Select, Stack, Alert, CopyButton, ActionIcon, Code, TextInput, Pagination } from "@mantine/core";
+import { Paper, Table, Badge, Button, Group, Text, Modal, Select, Stack, Alert, CopyButton, ActionIcon, TextInput, Pagination, ScrollArea, Box } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
 import { IconPlus, IconKey, IconCopy, IconCheck, IconAlertCircle, IconSearch } from "@tabler/icons-react";
 import { generateTokenForTrainee } from "@/lib/admin-actions";
 
 const PAGE_SIZE = 10;
+
+const statusStyles: Record<string, { bg: string; color: string }> = {
+  active: { bg: "rgba(52, 199, 89, 0.1)", color: "#34c759" },
+  expired: { bg: "rgba(255, 59, 48, 0.1)", color: "#ff3b30" },
+  inactive: { bg: "rgba(142, 142, 147, 0.1)", color: "#8e8e93" },
+  no_sub: { bg: "rgba(142, 142, 147, 0.1)", color: "#8e8e93" },
+};
 
 export function TokensTab({ tokens, devices, trainees }: { tokens: any[]; devices: any[]; trainees: any[] }) {
   const [opened, { open, close }] = useDisclosure(false);
@@ -20,23 +27,16 @@ export function TokensTab({ tokens, devices, trainees }: { tokens: any[]; device
 
   const activeDevices = devices.filter((d: any) => d.status === "ACTIVE");
 
-  // Get token status based on dates only
   const getTokenStatus = (token: any) => {
     const now = new Date();
     const expiresAt = new Date(token.expiresAt);
     
-    // Check token expiry first
-    if (expiresAt < now) {
-      return { status: "expired", label: "Expired", color: "red" };
-    }
+    if (expiresAt < now) return { status: "expired", label: "Expired" };
     
-    // Find the device and its subscription
     const device = devices.find((d: any) => d.id === token.deviceId);
     const subscription = device?.subscriptions?.[0];
     
-    if (!subscription) {
-      return { status: "no_sub", label: "No Subscription", color: "gray" };
-    }
+    if (!subscription) return { status: "no_sub", label: "No Sub" };
     
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -45,16 +45,10 @@ export function TokensTab({ tokens, devices, trainees }: { tokens: any[]; device
     const subEnd = new Date(subscription.endDate);
     subEnd.setHours(23, 59, 59, 999);
     
-    // Active only if within subscription period
-    if (today >= subStart && today <= subEnd) {
-      return { status: "active", label: "Active", color: "green" };
-    }
-    
-    // Everything else is inactive (before start or after end)
-    return { status: "inactive", label: "Inactive", color: "gray" };
+    if (today >= subStart && today <= subEnd) return { status: "active", label: "Active" };
+    return { status: "inactive", label: "Inactive" };
   };
 
-  // Filter tokens by search
   const filteredTokens = useMemo(() => {
     if (!search.trim()) return tokens;
     const q = search.toLowerCase();
@@ -68,14 +62,8 @@ export function TokensTab({ tokens, devices, trainees }: { tokens: any[]; device
     );
   }, [tokens, search]);
 
-  // Paginate
   const totalPages = Math.ceil(filteredTokens.length / PAGE_SIZE);
   const paginatedTokens = filteredTokens.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-  const handleSearchChange = (value: string) => {
-    setSearch(value);
-    setPage(1);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,106 +95,202 @@ export function TokensTab({ tokens, devices, trainees }: { tokens: any[]; device
 
   return (
     <>
-      <Paper shadow="xs" radius="md" withBorder>
-        <Group justify="space-between" p="md" style={{ borderBottom: "1px solid var(--mantine-color-gray-2)" }}>
-          <Group gap="md">
-            <Text fw={600}>Activation Tokens</Text>
+      <Paper style={{ background: "#ffffff" }}>
+        <Box p="lg" >
+          <Stack gap="md">
+            <Group justify="space-between" wrap="wrap" gap="sm">
+              <Text fw={600} size="sm" c="#1d1d1f">Activation Tokens</Text>
+              <Button 
+                size="xs" 
+                radius="lg"
+                leftSection={<IconPlus size={14} />} 
+                onClick={open}
+                style={{ 
+                  background: "linear-gradient(135deg, #ff9500 0%, #ffcc00 100%)",
+                  border: "none",
+                  color: "#1d1d1f",
+                }}
+              >
+                Generate
+              </Button>
+            </Group>
             <TextInput
-              placeholder="Search by token, trainee, device..."
-              leftSection={<IconSearch size={14} />}
-              size="xs"
+              placeholder="Search tokens..."
+              leftSection={<IconSearch size={16} color="#86868b" />}
+              size="sm"
+              radius="lg"
               value={search}
-              onChange={(e) => handleSearchChange(e.target.value)}
-              style={{ width: 250 }}
+              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              style={{ maxWidth: 300 }}
+              styles={{
+                input: { background: "rgba(0, 0, 0, 0.03)", border: "none" },
+              }}
             />
-          </Group>
-          <Button size="xs" color="orange" leftSection={<IconPlus size={14} />} onClick={open}>
-            Generate Token
-          </Button>
-        </Group>
+          </Stack>
+        </Box>
 
         {filteredTokens.length === 0 ? (
-          <Text ta="center" c="dimmed" py="xl" size="sm">
+          <Text ta="center" c="#86868b" py="xl" size="sm">
             {search ? "No tokens match your search." : "No tokens generated yet."}
           </Text>
         ) : (
           <>
-            <Table striped highlightOnHover>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Token</Table.Th>
-                  <Table.Th>Trainee</Table.Th>
-                  <Table.Th>Device</Table.Th>
-                  <Table.Th>Status</Table.Th>
-                  <Table.Th>Last Used</Table.Th>
-                  <Table.Th>Expires</Table.Th>
-                  <Table.Th>Created</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {paginatedTokens.map((t: any) => {
-                  const tokenStatus = getTokenStatus(t);
-                  return (
-                    <Table.Tr key={t.id}>
-                      <Table.Td>
-                        <Group gap="xs">
-                          <Text ff="monospace" fw={700} style={{ letterSpacing: "0.15em" }}>{t.token}</Text>
-                          <CopyButton value={t.token}>
-                            {({ copied, copy }) => (
-                              <ActionIcon color={copied ? "green" : "gray"} variant="subtle" onClick={copy} size="xs">
-                                {copied ? <IconCheck size={12} /> : <IconCopy size={12} />}
-                              </ActionIcon>
+            <ScrollArea>
+              <Table style={{ minWidth: 700 }}>
+                <Table.Thead>
+                  <Table.Tr >
+                    <Table.Th>Token</Table.Th>
+                    <Table.Th>Trainee</Table.Th>
+                    <Table.Th>Device</Table.Th>
+                    <Table.Th>Status</Table.Th>
+                    <Table.Th>Used</Table.Th>
+                    <Table.Th>Expires</Table.Th>
+                  </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                  {paginatedTokens.map((t: any) => {
+                    const tokenStatus = getTokenStatus(t);
+                    const style = statusStyles[tokenStatus.status] || statusStyles.inactive;
+                    return (
+                      <Table.Tr key={t.id} >
+                        <Table.Td>
+                          <Group gap="xs" wrap="nowrap">
+                            <Box
+                              style={{
+                                background: "rgba(0, 0, 0, 0.03)",
+                                padding: "6px 10px",
+                                borderRadius: 8,
+                                fontFamily: "monospace",
+                                fontWeight: 600,
+                                fontSize: 13,
+                                letterSpacing: "0.1em",
+                                color: "#1d1d1f",
+                              }}
+                            >
+                              {t.token}
+                            </Box>
+                            <CopyButton value={t.token}>
+                              {({ copied, copy }) => (
+                                <ActionIcon 
+                                  variant="subtle" 
+                                  onClick={copy} 
+                                  size="sm"
+                                  radius="lg"
+                                  style={{ color: copied ? "#34c759" : "#86868b" }}
+                                >
+                                  {copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                                </ActionIcon>
+                              )}
+                            </CopyButton>
+                          </Group>
+                        </Table.Td>
+                        <Table.Td>
+                          <Text size="sm" c="#1d1d1f" lineClamp={1}>{t.user?.name || t.user?.email || "—"}</Text>
+                        </Table.Td>
+                        <Table.Td>
+                          <Stack gap={4}>
+                            <Text size="xs" style={{ fontFamily: "monospace", color: "#1d1d1f" }}>{t.device?.deviceId || "—"}</Text>
+                            {t.device?.slotLabel && (
+                              <Badge 
+                                size="xs" 
+                                radius="md"
+                                style={{ background: "rgba(0, 0, 0, 0.03)", color: "#86868b" }}
+                              >
+                                {t.device.slotLabel}
+                              </Badge>
                             )}
-                          </CopyButton>
-                        </Group>
-                      </Table.Td>
-                      <Table.Td>{t.user?.name || t.user?.email || "—"}</Table.Td>
-                      <Table.Td>
-                        <Group gap={4}>
-                          <Text size="sm" ff="monospace">{t.device?.deviceId || "—"}</Text>
-                          {t.device?.slotLabel && (
-                            <Badge size="xs" variant="light" color="gray">{t.device.slotLabel}</Badge>
-                          )}
-                        </Group>
-                      </Table.Td>
-                      <Table.Td>
-                        <Badge color={tokenStatus.color} variant="light" size="sm">{tokenStatus.label}</Badge>
-                      </Table.Td>
-                      <Table.Td c="dimmed">
-                        {t.usedAt ? new Date(t.usedAt).toISOString().split("T")[0] : "—"}
-                      </Table.Td>
-                      <Table.Td c="dimmed">{new Date(t.expiresAt).toISOString().split("T")[0]}</Table.Td>
-                      <Table.Td c="dimmed">{new Date(t.createdAt).toISOString().split("T")[0]}</Table.Td>
-                    </Table.Tr>
-                  );
-                })}
-              </Table.Tbody>
-            </Table>
+                          </Stack>
+                        </Table.Td>
+                        <Table.Td>
+                          <Badge 
+                            size="sm" 
+                            radius="md"
+                            style={{ background: style.bg, color: style.color, fontWeight: 500 }}
+                          >
+                            {tokenStatus.label}
+                          </Badge>
+                        </Table.Td>
+                        <Table.Td style={{ color: "#86868b", whiteSpace: "nowrap" }}>
+                          {t.usedAt ? new Date(t.usedAt).toISOString().split("T")[0] : "—"}
+                        </Table.Td>
+                        <Table.Td style={{ color: "#86868b", whiteSpace: "nowrap" }}>{new Date(t.expiresAt).toISOString().split("T")[0]}</Table.Td>
+                      </Table.Tr>
+                    );
+                  })}
+                </Table.Tbody>
+              </Table>
+            </ScrollArea>
             {totalPages > 1 && (
               <Group justify="center" p="md">
-                <Pagination total={totalPages} value={page} onChange={setPage} size="sm" />
+                <Pagination total={totalPages} value={page} onChange={setPage} size="sm" radius="lg" />
               </Group>
             )}
           </>
         )}
       </Paper>
 
-      <Modal opened={opened} onClose={handleClose} title="Generate Activation Token" centered>
+      <Modal 
+        opened={opened} 
+        onClose={handleClose} 
+        title={<Text fw={600} c="#1d1d1f">Generate Token</Text>}
+        centered
+        radius="xl"
+        overlayProps={{ backgroundOpacity: 0.3, blur: 8 }}
+      >
         {generatedToken ? (
-          <Stack gap="md">
-            <Alert color="green" title="Token Generated Successfully" icon={<IconCheck size={16} />}>
-              <Group gap="xs" mt="xs">
-                <Code style={{ fontSize: 24, letterSpacing: "0.3em", padding: "8px 16px" }}>{generatedToken}</Code>
+          <Stack gap="lg">
+            <Box
+              style={{
+                background: "rgba(52, 199, 89, 0.1)",
+                borderRadius: 16,
+                padding: 20,
+                textAlign: "center",
+              }}
+            >
+              <IconCheck size={32} color="#34c759" style={{ marginBottom: 12 }} />
+              <Text size="sm" c="#34c759" fw={500} mb="md">Token Generated Successfully</Text>
+              <Group gap="sm" justify="center">
+                <Box
+                  style={{
+                    background: "#ffffff",
+                    padding: "12px 20px",
+                    borderRadius: 12,
+                    fontFamily: "monospace",
+                    fontSize: 24,
+                    fontWeight: 700,
+                    letterSpacing: "0.2em",
+                    color: "#1d1d1f",
+                  }}
+                >
+                  {generatedToken}
+                </Box>
                 <CopyButton value={generatedToken}>
                   {({ copied, copy }) => (
-                    <ActionIcon color={copied ? "green" : "gray"} variant="light" onClick={copy} size="lg">
-                      {copied ? <IconCheck size={16} /> : <IconCopy size={16} />}
+                    <ActionIcon 
+                      variant="light" 
+                      onClick={copy} 
+                      size="xl"
+                      radius="lg"
+                      style={{ 
+                        background: copied ? "rgba(52, 199, 89, 0.2)" : "rgba(0, 0, 0, 0.05)",
+                        color: copied ? "#34c759" : "#86868b",
+                      }}
+                    >
+                      {copied ? <IconCheck size={20} /> : <IconCopy size={20} />}
                     </ActionIcon>
                   )}
                 </CopyButton>
               </Group>
-            </Alert>
-            <Button onClick={handleClose} fullWidth>Done</Button>
+            </Box>
+            <Button 
+              onClick={handleClose} 
+              fullWidth 
+              radius="lg"
+              size="md"
+              style={{ background: "#1d1d1f" }}
+            >
+              Done
+            </Button>
           </Stack>
         ) : (
           <form onSubmit={handleSubmit}>
@@ -219,6 +303,11 @@ export function TokensTab({ tokens, devices, trainees }: { tokens: any[]; device
                 onChange={setUserId}
                 searchable
                 required
+                radius="lg"
+                styles={{
+                  label: { color: "#1d1d1f", fontWeight: 500, marginBottom: 6 },
+                  input: { background: "rgba(0, 0, 0, 0.03)", border: "none" },
+                }}
               />
               <Select
                 label="Select Device"
@@ -228,9 +317,27 @@ export function TokensTab({ tokens, devices, trainees }: { tokens: any[]; device
                 onChange={setDeviceId}
                 searchable
                 required
+                radius="lg"
+                styles={{
+                  label: { color: "#1d1d1f", fontWeight: 500, marginBottom: 6 },
+                  input: { background: "rgba(0, 0, 0, 0.03)", border: "none" },
+                }}
               />
-              {error && <Alert color="red" icon={<IconAlertCircle size={16} />}>{error}</Alert>}
-              <Button type="submit" color="orange" loading={loading} leftSection={<IconKey size={16} />} disabled={!userId || !deviceId} fullWidth>
+              {error && <Alert color="red" icon={<IconAlertCircle size={16} />} radius="lg">{error}</Alert>}
+              <Button 
+                type="submit" 
+                loading={loading} 
+                leftSection={<IconKey size={16} />} 
+                disabled={!userId || !deviceId} 
+                fullWidth
+                radius="lg"
+                size="md"
+                style={{ 
+                  background: "linear-gradient(135deg, #ff9500 0%, #ffcc00 100%)",
+                  border: "none",
+                  color: "#1d1d1f",
+                }}
+              >
                 Generate Token
               </Button>
             </Stack>

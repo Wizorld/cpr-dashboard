@@ -6,12 +6,13 @@ import {
   SimpleGrid,
   Group,
   Stack,
-  ThemeIcon,
   Progress,
   RingProgress,
   Center,
   Badge,
   Table,
+  ScrollArea,
+  Box,
 } from "@mantine/core";
 import {
   IconTrophy,
@@ -28,7 +29,6 @@ interface AnalyticsTabProps {
 }
 
 export function AnalyticsTab({ trainees }: AnalyticsTabProps) {
-  // Calculate analytics from trainees data
   const allExams = trainees.flatMap((t) => t.exams || []);
   const completedExams = allExams.filter((e) => e.status === "COMPLETED");
   const inProgressExams = allExams.filter((e) => e.status === "STARTED");
@@ -52,7 +52,6 @@ export function AnalyticsTab({ trainees }: AnalyticsTabProps) {
     ? Math.round(completedExams.reduce((sum, e) => sum + (e.avgRate || 0), 0) / completedExams.length)
     : 0;
 
-  // Top performers
   const traineeScores = trainees.map((t) => {
     const exams = (t.exams || []).filter((e: any) => e.status === "COMPLETED");
     const bestScore = exams.length > 0 ? Math.max(...exams.map((e: any) => e.score || 0)) : null;
@@ -64,125 +63,123 @@ export function AnalyticsTab({ trainees }: AnalyticsTabProps) {
 
   const topPerformers = traineeScores.slice(0, 5);
 
-  // Score distribution
   const scoreRanges = [
-    { label: "90-100%", count: completedExams.filter((e) => e.score >= 90).length, color: "green" },
-    { label: "80-89%", count: completedExams.filter((e) => e.score >= 80 && e.score < 90).length, color: "teal" },
-    { label: "70-79%", count: completedExams.filter((e) => e.score >= 70 && e.score < 80).length, color: "yellow" },
-    { label: "60-69%", count: completedExams.filter((e) => e.score >= 60 && e.score < 70).length, color: "orange" },
-    { label: "<60%", count: completedExams.filter((e) => e.score < 60).length, color: "red" },
+    { label: "90-100%", count: completedExams.filter((e) => e.score >= 90).length, color: "#34c759" },
+    { label: "80-89%", count: completedExams.filter((e) => e.score >= 80 && e.score < 90).length, color: "#30d158" },
+    { label: "70-79%", count: completedExams.filter((e) => e.score >= 70 && e.score < 80).length, color: "#ff9500" },
+    { label: "60-69%", count: completedExams.filter((e) => e.score >= 60 && e.score < 70).length, color: "#ff9f0a" },
+    { label: "<60%", count: completedExams.filter((e) => e.score < 60).length, color: "#ff3b30" },
   ];
 
   return (
     <Stack gap="lg">
-      {/* Overview Stats */}
-      <SimpleGrid cols={{ base: 2, md: 4 }}>
+      {/* Overview Stats - Apple-style cards */}
+      <SimpleGrid cols={{ base: 2, sm: 2, md: 4 }} spacing="md">
         <MetricCard
-          label="Total Trainees"
+          label="Trainees"
           value={totalTrainees.toString()}
-          sub={`${traineesWithExams} have taken exams`}
+          sub={`${traineesWithExams} tested`}
           icon={<IconUsers size={20} />}
-          color="blue"
+          gradient="linear-gradient(135deg, #007aff 0%, #5ac8fa 100%)"
         />
         <MetricCard
-          label="Total Exams"
+          label="Exams"
           value={completedExams.length.toString()}
-          sub={`${inProgressExams.length} in progress`}
+          sub={`${inProgressExams.length} active`}
           icon={<IconChartBar size={20} />}
-          color="violet"
+          gradient="linear-gradient(135deg, #af52de 0%, #bf5af2 100%)"
         />
         <MetricCard
           label="Pass Rate"
           value={`${passRate}%`}
-          sub={`${passedExams.length}/${completedExams.length} passed`}
+          sub={`${passedExams.length}/${completedExams.length}`}
           icon={<IconTrophy size={20} />}
-          color={passRate >= 80 ? "green" : passRate >= 60 ? "yellow" : "red"}
+          gradient={passRate >= 80 ? "linear-gradient(135deg, #34c759 0%, #30d158 100%)" : "linear-gradient(135deg, #ff3b30 0%, #ff6b6b 100%)"}
         />
         <MetricCard
           label="Avg Score"
           value={`${avgScore}%`}
-          sub="across all exams"
+          sub="all exams"
           icon={avgScore >= 80 ? <IconTrendingUp size={20} /> : <IconTrendingDown size={20} />}
-          color={avgScore >= 80 ? "green" : avgScore >= 60 ? "yellow" : "red"}
+          gradient={avgScore >= 80 ? "linear-gradient(135deg, #34c759 0%, #30d158 100%)" : "linear-gradient(135deg, #ff9500 0%, #ffcc00 100%)"}
         />
       </SimpleGrid>
 
-      <SimpleGrid cols={{ base: 1, md: 2 }}>
-        {/* Performance Metrics */}
-        <Paper shadow="xs" p="lg" radius="md" withBorder>
-          <Text size="sm" fw={600} tt="uppercase" c="dimmed" mb="md">
-            CPR Performance Averages
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+        {/* CPR Performance - Apple-style */}
+        <Paper p="lg" style={{ background: "#ffffff" }}>
+          <Text size="xs" fw={600} tt="uppercase" c="#86868b" mb="lg" style={{ letterSpacing: "0.05em" }}>
+            CPR Performance
           </Text>
           <SimpleGrid cols={2}>
-            <Stack align="center" gap="xs">
+            <Stack align="center" gap="sm">
               <RingProgress
                 size={100}
                 thickness={10}
                 roundCaps
                 sections={[
-                  { value: Math.min(100, (parseFloat(avgDepth) / 60) * 100), color: parseFloat(avgDepth) >= 50 && parseFloat(avgDepth) <= 60 ? "green" : "red" },
+                  { value: Math.min(100, (parseFloat(avgDepth) / 60) * 100), color: parseFloat(avgDepth) >= 50 && parseFloat(avgDepth) <= 60 ? "#34c759" : "#ff3b30" },
                 ]}
                 label={
                   <Center>
-                    <Text size="lg" fw={700}>{avgDepth}</Text>
+                    <Text size="lg" fw={700} c="#1d1d1f">{avgDepth}</Text>
                   </Center>
                 }
               />
               <Stack gap={0} align="center">
                 <Group gap={4}>
-                  <IconGauge size={14} />
-                  <Text size="sm" fw={500}>Avg Depth</Text>
+                  <IconGauge size={14} color="#86868b" />
+                  <Text size="sm" fw={500} c="#1d1d1f">Depth</Text>
                 </Group>
-                <Text size="xs" c="dimmed">Target: 50-60mm</Text>
+                <Text size="xs" c="#86868b">Target: 50-60mm</Text>
               </Stack>
             </Stack>
 
-            <Stack align="center" gap="xs">
+            <Stack align="center" gap="sm">
               <RingProgress
                 size={100}
                 thickness={10}
                 roundCaps
                 sections={[
-                  { value: Math.min(100, (avgRate / 120) * 100), color: avgRate >= 100 && avgRate <= 120 ? "green" : "red" },
+                  { value: Math.min(100, (avgRate / 120) * 100), color: avgRate >= 100 && avgRate <= 120 ? "#34c759" : "#ff3b30" },
                 ]}
                 label={
                   <Center>
-                    <Text size="lg" fw={700}>{avgRate}</Text>
+                    <Text size="lg" fw={700} c="#1d1d1f">{avgRate}</Text>
                   </Center>
                 }
               />
               <Stack gap={0} align="center">
                 <Group gap={4}>
-                  <IconHeartbeat size={14} />
-                  <Text size="sm" fw={500}>Avg Rate</Text>
+                  <IconHeartbeat size={14} color="#86868b" />
+                  <Text size="sm" fw={500} c="#1d1d1f">Rate</Text>
                 </Group>
-                <Text size="xs" c="dimmed">Target: 100-120 bpm</Text>
+                <Text size="xs" c="#86868b">Target: 100-120</Text>
               </Stack>
             </Stack>
           </SimpleGrid>
         </Paper>
 
-        {/* Score Distribution */}
-        <Paper shadow="xs" p="lg" radius="md" withBorder>
-          <Text size="sm" fw={600} tt="uppercase" c="dimmed" mb="md">
+        {/* Score Distribution - Apple-style */}
+        <Paper p="lg" style={{ background: "#ffffff" }}>
+          <Text size="xs" fw={600} tt="uppercase" c="#86868b" mb="lg" style={{ letterSpacing: "0.05em" }}>
             Score Distribution
           </Text>
           <Stack gap="sm">
             {scoreRanges.map((range) => (
-              <Group key={range.label} justify="space-between">
-                <Group gap="xs">
-                  <Badge color={range.color} variant="light" size="sm">
-                    {range.label}
-                  </Badge>
-                </Group>
-                <Group gap="xs" style={{ flex: 1, maxWidth: 200 }}>
+              <Group key={range.label} justify="space-between" wrap="nowrap">
+                <Text size="sm" fw={500} c="#1d1d1f" style={{ minWidth: 70 }}>
+                  {range.label}
+                </Text>
+                <Group gap="sm" style={{ flex: 1, maxWidth: 180 }} wrap="nowrap">
                   <Progress
                     value={completedExams.length > 0 ? (range.count / completedExams.length) * 100 : 0}
                     color={range.color}
                     size="sm"
+                    radius="xl"
                     style={{ flex: 1 }}
                   />
-                  <Text size="xs" fw={500} w={30} ta="right">
+                  <Text size="sm" fw={600} w={28} ta="right" c="#1d1d1f">
                     {range.count}
                   </Text>
                 </Group>
@@ -192,55 +189,69 @@ export function AnalyticsTab({ trainees }: AnalyticsTabProps) {
         </Paper>
       </SimpleGrid>
 
-      {/* Top Performers */}
-      <Paper shadow="xs" p="lg" radius="md" withBorder>
-        <Text size="sm" fw={600} tt="uppercase" c="dimmed" mb="md">
+      {/* Top Performers - Apple-style */}
+      <Paper p="lg" style={{ background: "#ffffff" }}>
+        <Text size="xs" fw={600} tt="uppercase" c="#86868b" mb="lg" style={{ letterSpacing: "0.05em" }}>
           Top Performers
         </Text>
         {topPerformers.length > 0 ? (
-          <Table>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Rank</Table.Th>
-                <Table.Th>Trainee</Table.Th>
-                <Table.Th>Best Score</Table.Th>
-                <Table.Th>Avg Score</Table.Th>
-                <Table.Th>Exams</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {topPerformers.map((t, idx) => (
-                <Table.Tr key={t.id}>
-                  <Table.Td>
-                    <Badge
-                      color={idx === 0 ? "yellow" : idx === 1 ? "gray" : idx === 2 ? "orange" : "blue"}
-                      variant="light"
-                      size="sm"
-                    >
-                      #{idx + 1}
-                    </Badge>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm" fw={500}>{t.name || "—"}</Text>
-                    <Text size="xs" c="dimmed">{t.email}</Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Badge color={t.bestScore >= 80 ? "green" : "red"} variant="light">
-                      {t.bestScore}%
-                    </Badge>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm">{t.avgScore}%</Text>
-                  </Table.Td>
-                  <Table.Td>
-                    <Text size="sm" c="dimmed">{t.examCount}</Text>
-                  </Table.Td>
+          <ScrollArea>
+            <Table style={{ minWidth: 400 }}>
+              <Table.Thead>
+                <Table.Tr>
+                  <Table.Th>#</Table.Th>
+                  <Table.Th>Trainee</Table.Th>
+                  <Table.Th>Best</Table.Th>
+                  <Table.Th>Avg</Table.Th>
+                  <Table.Th>Exams</Table.Th>
                 </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+              </Table.Thead>
+              <Table.Tbody>
+                {topPerformers.map((t, idx) => (
+                  <Table.Tr key={t.id}>
+                    <Table.Td>
+                      <Box
+                        style={{
+                          width: 24,
+                          height: 24,
+                          borderRadius: 8,
+                          background: idx === 0 ? "#ffd60a" : idx === 1 ? "#c7c7cc" : idx === 2 ? "#ff9f0a" : "#e5e5ea",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <Text size="xs" fw={600} c={idx < 3 ? "#1d1d1f" : "#86868b"}>{idx + 1}</Text>
+                      </Box>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm" fw={500} c="#1d1d1f" lineClamp={1}>{t.name || "—"}</Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <Badge 
+                        variant="light" 
+                        size="sm"
+                        style={{ 
+                          background: t.bestScore >= 80 ? "rgba(52, 199, 89, 0.1)" : "rgba(255, 59, 48, 0.1)",
+                          color: t.bestScore >= 80 ? "#34c759" : "#ff3b30",
+                        }}
+                      >
+                        {t.bestScore}%
+                      </Badge>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm" c="#1d1d1f">{t.avgScore}%</Text>
+                    </Table.Td>
+                    <Table.Td>
+                      <Text size="sm" c="#86868b">{t.examCount}</Text>
+                    </Table.Td>
+                  </Table.Tr>
+                ))}
+              </Table.Tbody>
+            </Table>
+          </ScrollArea>
         ) : (
-          <Text c="dimmed" ta="center" py="xl">
+          <Text c="#86868b" ta="center" py="xl" size="sm">
             No completed exams yet
           </Text>
         )}
@@ -254,26 +265,37 @@ function MetricCard({
   value,
   sub,
   icon,
-  color,
+  gradient,
 }: {
   label: string;
   value: string;
   sub: string;
   icon: React.ReactNode;
-  color: string;
+  gradient: string;
 }) {
   return (
-    <Paper shadow="xs" p="md" radius="md" withBorder>
-      <Group gap="md">
-        <ThemeIcon color={color} variant="light" size="lg" radius="md">
+    <Paper p="lg" style={{ background: "#ffffff" }}>
+      <Group gap="md" wrap="nowrap">
+        <Box
+          style={{
+            width: 44,
+            height: 44,
+            borderRadius: 12,
+            background: gradient,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "white",
+          }}
+        >
           {icon}
-        </ThemeIcon>
-        <Stack gap={0}>
-          <Text size="xl" fw={700}>{value}</Text>
-          <Text size="xs" c="dimmed">{label}</Text>
+        </Box>
+        <Stack gap={2}>
+          <Text size="xl" fw={600} c="#1d1d1f" style={{ lineHeight: 1 }}>{value}</Text>
+          <Text size="xs" c="#86868b">{label}</Text>
         </Stack>
       </Group>
-      <Text size="xs" c="dimmed" mt="sm">{sub}</Text>
+      <Text size="xs" c="#86868b" mt="sm">{sub}</Text>
     </Paper>
   );
 }

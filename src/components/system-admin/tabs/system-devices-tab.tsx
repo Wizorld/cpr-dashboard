@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Paper, SimpleGrid, Stack, Group, Text, Badge, ThemeIcon, RingProgress, Table, TextInput, Pagination } from "@mantine/core";
+import { Paper, SimpleGrid, Stack, Group, Text, Badge, RingProgress, Table, TextInput, Pagination, ScrollArea, Box } from "@mantine/core";
 import { IconDeviceDesktop, IconSearch } from "@tabler/icons-react";
 
 const PAGE_SIZE = 10;
@@ -26,7 +26,6 @@ export function SystemDevicesTab({ devices }: { devices: any[] }) {
   const availableCount = devices.filter((d) => getDeviceStatus(d) === "available").length;
   const inactiveCount = total - activeCount - availableCount;
 
-  // Group devices by admin
   const adminStock = useMemo(() => {
     const map = new Map<string, { name: string; email: string; total: number; active: number; available: number; inactive: number }>();
     for (const d of devices) {
@@ -61,109 +60,136 @@ export function SystemDevicesTab({ devices }: { devices: any[] }) {
   const inactivePct = total > 0 ? Math.round((inactiveCount / total) * 100) : 0;
 
   return (
-    <Stack gap="lg">
+    <Stack gap="md">
       {/* Stock Summary */}
-      <SimpleGrid cols={{ base: 1, md: 2 }}>
-        <Paper shadow="xs" p="lg" radius="md" withBorder>
+      <SimpleGrid cols={{ base: 1, md: 2 }} spacing={{ base: "xs", sm: "md" }}>
+        <Paper p={{ base: "sm", sm: "lg" }} style={{ background: "#ffffff" }}>
           <Group gap="xs" mb="md">
-            <ThemeIcon color="blue" variant="light" size="sm"><IconDeviceDesktop size={14} /></ThemeIcon>
-            <Text size="sm" fw={600} tt="uppercase" c="dimmed">Stock Summary</Text>
+            <div style={{
+              width: 28,
+              height: 28,
+              borderRadius: 6,
+              background: "linear-gradient(135deg, #007aff 0%, #0a84ff 100%)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}>
+              <IconDeviceDesktop size={14} color="white" />
+            </div>
+            <Text size="sm" fw={600} tt="uppercase" c="#86868b">Stock Summary</Text>
           </Group>
-          <SimpleGrid cols={2}>
-            <StockCard label="Total Devices" count={total} color="blue" />
-            <StockCard label="Available (In Stock)" count={availableCount} color="teal" />
-            <StockCard label="Active (Deployed)" count={activeCount} color="green" />
-            <StockCard label="Inactive (Expired)" count={inactiveCount} color="gray" />
+          <SimpleGrid cols={2} spacing={{ base: "xs", sm: "sm" }}>
+            <StockCard label="Total Devices" count={total} gradient="linear-gradient(135deg, #007aff 0%, #0a84ff 100%)" />
+            <StockCard label="Available" count={availableCount} gradient="linear-gradient(135deg, #30b0c7 0%, #5ac8fa 100%)" />
+            <StockCard label="Active" count={activeCount} gradient="linear-gradient(135deg, #34c759 0%, #30d158 100%)" />
+            <StockCard label="Inactive" count={inactiveCount} gradient="linear-gradient(135deg, #8e8e93 0%, #636366 100%)" />
           </SimpleGrid>
         </Paper>
 
-        <Paper shadow="xs" p="lg" radius="md" withBorder>
+        <Paper p={{ base: "sm", sm: "lg" }} style={{ background: "#ffffff" }}>
           <Group gap="xs" mb="md">
-            <Text size="sm" fw={600} tt="uppercase" c="dimmed">Distribution</Text>
+            <Text size="sm" fw={600} tt="uppercase" c="#86868b">Distribution</Text>
           </Group>
           <Group justify="center" py="sm">
             <RingProgress
-              size={160}
-              thickness={18}
+              size={140}
+              thickness={16}
               roundCaps
               sections={[
-                { value: availablePct, color: "teal", tooltip: `Available: ${availableCount}` },
-                { value: activePct, color: "green", tooltip: `Active: ${activeCount}` },
-                { value: inactivePct, color: "gray", tooltip: `Inactive: ${inactiveCount}` },
+                { value: availablePct, color: "#30b0c7", tooltip: `Available: ${availableCount}` },
+                { value: activePct, color: "#34c759", tooltip: `Active: ${activeCount}` },
+                { value: inactivePct, color: "#8e8e93", tooltip: `Inactive: ${inactiveCount}` },
               ]}
-              label={
-                <Text ta="center" size="lg" fw={700}>{total}</Text>
-              }
+              label={<Text ta="center" size="lg" fw={700} c="#1d1d1f">{total}</Text>}
             />
           </Group>
-          <Group justify="center" gap="lg" mt="xs">
-            <Group gap={6}><Badge color="teal" variant="filled" size="xs" circle /> <Text size="xs">Available</Text></Group>
-            <Group gap={6}><Badge color="green" variant="filled" size="xs" circle /> <Text size="xs">Active</Text></Group>
-            <Group gap={6}><Badge color="gray" variant="filled" size="xs" circle /> <Text size="xs">Inactive</Text></Group>
+          <Group justify="center" gap="md" mt="xs" wrap="wrap">
+            <Group gap={6}><div style={{ width: 10, height: 10, borderRadius: 5, background: "#30b0c7" }} /> <Text size="xs" c="#86868b">Available</Text></Group>
+            <Group gap={6}><div style={{ width: 10, height: 10, borderRadius: 5, background: "#34c759" }} /> <Text size="xs" c="#86868b">Active</Text></Group>
+            <Group gap={6}><div style={{ width: 10, height: 10, borderRadius: 5, background: "#8e8e93" }} /> <Text size="xs" c="#86868b">Inactive</Text></Group>
           </Group>
         </Paper>
       </SimpleGrid>
 
       {/* Per-Admin Breakdown */}
-      <Paper shadow="xs" radius="md" withBorder>
-        <Group justify="space-between" p="md" style={{ borderBottom: "1px solid var(--mantine-color-gray-2)" }}>
-          <Group gap="md">
-            <Text fw={600}>Stock by Admin</Text>
+      <Paper style={{ background: "#ffffff" }}>
+        <Box p="lg" >
+          <Stack gap="md">
+            <Group gap="sm">
+              <div style={{
+                width: 32,
+                height: 32,
+                borderRadius: 8,
+                background: "linear-gradient(135deg, #af52de 0%, #5856d6 100%)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}>
+                <IconDeviceDesktop size={18} color="white" />
+              </div>
+              <Text fw={600} size="sm" c="#1d1d1f">Stock by Admin</Text>
+            </Group>
             <TextInput
-              placeholder="Search by admin name, email..."
-              leftSection={<IconSearch size={14} />}
-              size="xs"
+              placeholder="Search admins..."
+              leftSection={<IconSearch size={16} color="#86868b" />}
+              size="sm"
+              radius="lg"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              style={{ width: 250 }}
+              style={{ maxWidth: 300 }}
+              styles={{
+                input: { background: "rgba(0, 0, 0, 0.03)", border: "none" },
+              }}
             />
-          </Group>
-        </Group>
+          </Stack>
+        </Box>
 
         {filteredAdmins.length === 0 ? (
-          <Text ta="center" c="dimmed" py="xl" size="sm">
+          <Text ta="center" c="#86868b" py="xl" size="sm">
             {search ? "No admins match your search." : "No devices allocated yet."}
           </Text>
         ) : (
           <>
-            <Table striped highlightOnHover>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Admin</Table.Th>
-                  <Table.Th ta="center">Total</Table.Th>
-                  <Table.Th ta="center">Available</Table.Th>
-                  <Table.Th ta="center">Active</Table.Th>
-                  <Table.Th ta="center">Inactive</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {paginatedAdmins.map((a) => (
-                  <Table.Tr key={a.email}>
-                    <Table.Td>
-                      <Stack gap={0}>
-                        <Text size="sm" fw={500}>{a.name}</Text>
-                        <Text size="xs" c="dimmed">{a.email}</Text>
-                      </Stack>
-                    </Table.Td>
-                    <Table.Td ta="center">
-                      <Badge color="blue" variant="light" size="sm">{a.total}</Badge>
-                    </Table.Td>
-                    <Table.Td ta="center">
-                      <Badge color="teal" variant="light" size="sm">{a.available}</Badge>
-                    </Table.Td>
-                    <Table.Td ta="center">
-                      <Badge color="green" variant="light" size="sm">{a.active}</Badge>
-                    </Table.Td>
-                    <Table.Td ta="center">
-                      <Badge color="gray" variant="light" size="sm">{a.inactive}</Badge>
-                    </Table.Td>
+            <ScrollArea>
+              <Table style={{ minWidth: 500 }}>
+                <Table.Thead>
+                  <Table.Tr >
+                    <Table.Th>Admin</Table.Th>
+                    <Table.Th ta="center">Total</Table.Th>
+                    <Table.Th ta="center">Available</Table.Th>
+                    <Table.Th ta="center">Active</Table.Th>
+                    <Table.Th ta="center">Inactive</Table.Th>
                   </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
+                </Table.Thead>
+                <Table.Tbody>
+                  {paginatedAdmins.map((a) => (
+                    <Table.Tr key={a.email} >
+                      <Table.Td>
+                        <Stack gap={0}>
+                          <Text size="sm" fw={500} c="#1d1d1f">{a.name}</Text>
+                          <Text size="xs" c="#86868b">{a.email}</Text>
+                        </Stack>
+                      </Table.Td>
+                      <Table.Td ta="center">
+                        <Badge size="sm" radius="md" style={{ background: "rgba(0, 122, 255, 0.1)", color: "#007aff" }}>{a.total}</Badge>
+                      </Table.Td>
+                      <Table.Td ta="center">
+                        <Badge size="sm" radius="md" style={{ background: "rgba(48, 176, 199, 0.1)", color: "#30b0c7" }}>{a.available}</Badge>
+                      </Table.Td>
+                      <Table.Td ta="center">
+                        <Badge size="sm" radius="md" style={{ background: "rgba(52, 199, 89, 0.1)", color: "#34c759" }}>{a.active}</Badge>
+                      </Table.Td>
+                      <Table.Td ta="center">
+                        <Badge size="sm" radius="md" style={{ background: "rgba(142, 142, 147, 0.1)", color: "#8e8e93" }}>{a.inactive}</Badge>
+                      </Table.Td>
+                    </Table.Tr>
+                  ))}
+                </Table.Tbody>
+              </Table>
+            </ScrollArea>
             {totalPages > 1 && (
               <Group justify="center" p="md">
-                <Pagination total={totalPages} value={page} onChange={setPage} size="sm" />
+                <Pagination total={totalPages} value={page} onChange={setPage} size="sm" radius="lg" />
               </Group>
             )}
           </>
@@ -173,11 +199,23 @@ export function SystemDevicesTab({ devices }: { devices: any[] }) {
   );
 }
 
-function StockCard({ label, count, color }: { label: string; count: number; color: string }) {
+function StockCard({ label, count, gradient }: { label: string; count: number; gradient: string }) {
   return (
-    <Paper p="md" radius="sm" bg={`var(--mantine-color-${color}-0)`}>
-      <Text size="xl" fw={700} c={color}>{count}</Text>
-      <Text size="xs" c="dimmed">{label}</Text>
+    <Paper p={{ base: "sm", sm: "md" }} radius="lg" style={{ background: "rgba(0, 0, 0, 0.02)" }}>
+      <Group gap="sm" wrap="nowrap">
+        <div style={{
+          width: 36,
+          height: 36,
+          borderRadius: 8,
+          background: gradient,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}>
+          <Text size="md" fw={700} c="white">{count}</Text>
+        </div>
+        <Text size="xs" c="#86868b">{label}</Text>
+      </Group>
     </Paper>
   );
 }

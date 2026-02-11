@@ -1,10 +1,15 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Paper, Table, Badge, Group, Text, TextInput, Pagination, Stack, SimpleGrid } from "@mantine/core";
-import { IconSearch } from "@tabler/icons-react";
+import { Paper, Table, Badge, Group, Text, TextInput, Pagination, Stack, SimpleGrid, ScrollArea, Box } from "@mantine/core";
+import { IconSearch, IconPackage } from "@tabler/icons-react";
 
 const PAGE_SIZE = 10;
+
+const statusStyles: Record<string, { bg: string; color: string }> = {
+  AVAILABLE: { bg: "rgba(48, 176, 199, 0.1)", color: "#30b0c7" },
+  ASSIGNED: { bg: "rgba(255, 149, 0, 0.1)", color: "#ff9500" },
+};
 
 export function SystemStockTab({ stock }: { stock: any[] }) {
   const [search, setSearch] = useState("");
@@ -31,66 +36,84 @@ export function SystemStockTab({ stock }: { stock: any[] }) {
 
   return (
     <Stack gap="md">
-      <SimpleGrid cols={{ base: 3 }}>
-        <StockCard label="Total" count={total} color="blue" />
-        <StockCard label="Available" count={availableCount} color="teal" />
-        <StockCard label="Assigned" count={assignedCount} color="orange" />
+      <SimpleGrid cols={{ base: 3 }} spacing={{ base: "xs", sm: "md" }}>
+        <StockCard label="Total" count={total} gradient="linear-gradient(135deg, #007aff 0%, #0a84ff 100%)" />
+        <StockCard label="Available" count={availableCount} gradient="linear-gradient(135deg, #30b0c7 0%, #5ac8fa 100%)" />
+        <StockCard label="Assigned" count={assignedCount} gradient="linear-gradient(135deg, #ff9500 0%, #ff9f0a 100%)" />
       </SimpleGrid>
 
-      <Paper shadow="xs" radius="md" withBorder>
-        <Group justify="space-between" p="md" style={{ borderBottom: "1px solid var(--mantine-color-gray-2)" }}>
-          <Group gap="md">
-            <Text fw={600}>Device Stock</Text>
+      <Paper style={{ background: "#ffffff" }}>
+        <Box p="lg" >
+          <Stack gap="md">
+            <Group gap="sm">
+              <div style={{
+                width: 32,
+                height: 32,
+                borderRadius: 8,
+                background: "linear-gradient(135deg, #30b0c7 0%, #5ac8fa 100%)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}>
+                <IconPackage size={18} color="white" />
+              </div>
+              <Text fw={600} size="sm" c="#1d1d1f">Device Stock</Text>
+            </Group>
             <TextInput
-              placeholder="Search by ID, name, status..."
-              leftSection={<IconSearch size={14} />}
-              size="xs"
+              placeholder="Search devices..."
+              leftSection={<IconSearch size={16} color="#86868b" />}
+              size="sm"
+              radius="lg"
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-              style={{ width: 250 }}
+              style={{ maxWidth: 300 }}
+              styles={{
+                input: { background: "rgba(0, 0, 0, 0.03)", border: "none" },
+              }}
             />
-          </Group>
-        </Group>
+          </Stack>
+        </Box>
 
         {filteredStock.length === 0 ? (
-          <Text ta="center" c="dimmed" py="xl" size="sm">
+          <Text ta="center" c="#86868b" py="xl" size="sm">
             {search ? "No devices match your search." : "No devices in stock."}
           </Text>
         ) : (
           <>
-            <Table striped highlightOnHover>
-              <Table.Thead>
-                <Table.Tr>
-                  <Table.Th>Device ID</Table.Th>
-                  <Table.Th>Verification ID</Table.Th>
-                  <Table.Th>Name</Table.Th>
-                  <Table.Th>Status</Table.Th>
-                  <Table.Th>Added</Table.Th>
-                </Table.Tr>
-              </Table.Thead>
-              <Table.Tbody>
-                {paginatedStock.map((s: any) => (
-                  <Table.Tr key={s.id}>
-                    <Table.Td ff="monospace" fw={500}>{s.deviceId}</Table.Td>
-                    <Table.Td ff="monospace">{s.verificationId || "—"}</Table.Td>
-                    <Table.Td>{s.name}</Table.Td>
-                    <Table.Td>
-                      <Badge
-                        color={s.status === "AVAILABLE" ? "teal" : "orange"}
-                        variant="light"
-                        size="sm"
-                      >
-                        {s.status}
-                      </Badge>
-                    </Table.Td>
-                    <Table.Td c="dimmed">{new Date(s.createdAt).toISOString().split("T")[0]}</Table.Td>
+            <ScrollArea>
+              <Table style={{ minWidth: 550 }}>
+                <Table.Thead>
+                  <Table.Tr >
+                    <Table.Th>Device ID</Table.Th>
+                    <Table.Th>Verification</Table.Th>
+                    <Table.Th>Name</Table.Th>
+                    <Table.Th>Status</Table.Th>
+                    <Table.Th>Added</Table.Th>
                   </Table.Tr>
-                ))}
-              </Table.Tbody>
-            </Table>
+                </Table.Thead>
+                <Table.Tbody>
+                  {paginatedStock.map((s: any) => {
+                    const style = statusStyles[s.status] || statusStyles.ASSIGNED;
+                    return (
+                      <Table.Tr key={s.id} >
+                        <Table.Td style={{ fontFamily: "monospace", fontSize: 12, fontWeight: 500, color: "#1d1d1f" }}>{s.deviceId}</Table.Td>
+                        <Table.Td style={{ fontFamily: "monospace", fontSize: 11, color: "#86868b" }}>{s.verificationId || "—"}</Table.Td>
+                        <Table.Td>
+                          <Text size="sm" lineClamp={1} c="#1d1d1f">{s.name}</Text>
+                        </Table.Td>
+                        <Table.Td>
+                          <Badge size="sm" radius="md" style={{ background: style.bg, color: style.color }}>{s.status}</Badge>
+                        </Table.Td>
+                        <Table.Td c="#86868b" style={{ whiteSpace: "nowrap" }}>{new Date(s.createdAt).toISOString().split("T")[0]}</Table.Td>
+                      </Table.Tr>
+                    );
+                  })}
+                </Table.Tbody>
+              </Table>
+            </ScrollArea>
             {totalPages > 1 && (
               <Group justify="center" p="md">
-                <Pagination total={totalPages} value={page} onChange={setPage} size="sm" />
+                <Pagination total={totalPages} value={page} onChange={setPage} size="sm" radius="lg" />
               </Group>
             )}
           </>
@@ -100,11 +123,23 @@ export function SystemStockTab({ stock }: { stock: any[] }) {
   );
 }
 
-function StockCard({ label, count, color }: { label: string; count: number; color: string }) {
+function StockCard({ label, count, gradient }: { label: string; count: number; gradient: string }) {
   return (
-    <Paper shadow="xs" p="md" radius="md" withBorder>
-      <Text size="xl" fw={700} c={color}>{count}</Text>
-      <Text size="xs" c="dimmed">{label}</Text>
+    <Paper p={{ base: "sm", sm: "md" }} style={{ background: "#ffffff" }}>
+      <Group gap="sm" wrap="nowrap">
+        <div style={{
+          width: 40,
+          height: 40,
+          borderRadius: 10,
+          background: gradient,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+        }}>
+          <Text size="lg" fw={700} c="white">{count}</Text>
+        </div>
+        <Text size="sm" c="#86868b">{label}</Text>
+      </Group>
     </Paper>
   );
 }
