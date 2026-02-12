@@ -315,3 +315,11 @@ button, a, input, select, textarea {
     grid-column: span 2;
   }
 }
+
+/* Disabled buttons: keep full opacity — lock icon signals disabled */
+.mantine-Button-root:disabled,
+.mantine-Button-root[data-disabled] {
+  opacity: 1 !important;
+  color: white !important;
+  cursor: not-allowed;
+}
