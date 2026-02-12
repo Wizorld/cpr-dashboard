@@ -104,7 +104,7 @@ export function SystemAdminDashboard({ user, requests, admins, stock, stats }: S
             }}
           >
             <ScrollArea scrollbarSize={0} type="auto" offsetScrollbars>
-              <Tabs.List style={{ flexWrap: "nowrap", gap: 4 }}>
+              <Tabs.List style={{ flexWrap: "wrap", gap: 4 }}>
                 <Tabs.Tab value="requests" leftSection={<IconPackage size={16} />} style={{ fontWeight: 500 }}>
                   <Group gap={6}>
                     <Text size="sm">Requests</Text>

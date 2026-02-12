@@ -89,7 +89,7 @@ export function AdminDashboard({ user, deviceRequests, devices, availableDevices
             }}
           >
             <ScrollArea scrollbarSize={0} type="auto" offsetScrollbars>
-              <Tabs.List style={{ flexWrap: "nowrap", gap: 4 }}>
+              <Tabs.List style={{ flexWrap: "wrap", gap: 4 }}>
                 <Tabs.Tab value="dashboard" leftSection={<IconChartPie size={16} />} style={{ fontWeight: 500 }}>
                   Dashboard
                 </Tabs.Tab>

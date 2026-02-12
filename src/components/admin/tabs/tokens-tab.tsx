@@ -3,7 +3,7 @@
 import { useState, useMemo } from "react";
 import { Paper, Table, Badge, Button, Group, Text, Modal, Select, Stack, Alert, CopyButton, ActionIcon, TextInput, Pagination, ScrollArea, Box } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconPlus, IconKey, IconCopy, IconCheck, IconAlertCircle, IconSearch } from "@tabler/icons-react";
+import { IconPlus, IconKey, IconCopy, IconCheck, IconAlertCircle, IconSearch, IconLock } from "@tabler/icons-react";
 import { generateTokenForTrainee } from "@/lib/admin-actions";
 
 const PAGE_SIZE = 10;
@@ -327,7 +327,7 @@ export function TokensTab({ tokens, devices, trainees }: { tokens: any[]; device
               <Button 
                 type="submit" 
                 loading={loading} 
-                leftSection={<IconKey size={16} />} 
+                leftSection={(!userId || !deviceId) ? <IconLock size={16} /> : <IconKey size={16} />} 
                 disabled={!userId || !deviceId} 
                 fullWidth
                 radius="lg"
