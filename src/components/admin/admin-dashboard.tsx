@@ -1,13 +1,14 @@
 "use client";
 
 import { Tabs, Group, Text, Button, Paper, SimpleGrid, Stack, Flex, ScrollArea, Box } from "@mantine/core";
-import { IconLayoutDashboard, IconDeviceDesktop, IconUsers, IconKey, IconLogout, IconPackage, IconChartPie } from "@tabler/icons-react";
+import { IconLayoutDashboard, IconDeviceDesktop, IconUsers, IconKey, IconLogout, IconPackage, IconChartPie, IconHeartbeat } from "@tabler/icons-react";
 import { signOut } from "next-auth/react";
 import { DeviceRequestsTab } from "./tabs/device-requests-tab";
 import { DevicesTab } from "./tabs/devices-tab";
 import { TraineesTab } from "./tabs/trainees-tab";
 import { TokensTab } from "./tabs/tokens-tab";
 import { AnalyticsTab } from "./tabs/analytics-tab";
+import { CprMonitorTab } from "./tabs/cpr-monitor-tab";
 
 interface AdminDashboardProps {
   user: any;
@@ -93,6 +94,9 @@ export function AdminDashboard({ user, deviceRequests, devices, availableDevices
                 <Tabs.Tab value="dashboard" leftSection={<IconChartPie size={16} />} style={{ fontWeight: 500 }}>
                   Dashboard
                 </Tabs.Tab>
+                <Tabs.Tab value="cpr-monitor" leftSection={<IconHeartbeat size={16} />} style={{ fontWeight: 500 }}>
+                  CPR Monitor
+                </Tabs.Tab>
                 <Tabs.Tab value="requests" leftSection={<IconPackage size={16} />} style={{ fontWeight: 500 }}>
                   Requests
                 </Tabs.Tab>
@@ -111,6 +115,9 @@ export function AdminDashboard({ user, deviceRequests, devices, availableDevices
 
           <Tabs.Panel value="dashboard">
             <AnalyticsTab trainees={trainees} />
+          </Tabs.Panel>
+          <Tabs.Panel value="cpr-monitor">
+            <CprMonitorTab />
           </Tabs.Panel>
           <Tabs.Panel value="requests">
             <DeviceRequestsTab requests={deviceRequests} />

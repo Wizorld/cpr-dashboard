@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VR CPR Training — Admin</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+        :root {
+            --bg: #0d0f14;
+            --surface: #161922;
+            --surface2: #1e2330;
+            --border: #2a2f3d;
+            --accent: #3b82f6;
+            --green: #22c55e;
+            --red: #ef4444;
+            --amber: #f59e0b;
+            --purple: #a855f7;
+            --text: #e2e8f0;
+            --muted: #64748b;
+            --r: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px 24px 40px;
+        }
+
+        /* ── Header ──────────────────────────────────────────── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        header h1 {
+            font-size: 19px;
+            font-weight: 600;
+        }
+
+        header h1 span {
+            color: var(--accent);
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .conn-pill {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 14px;
+            border-radius: 999px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            font-size: 12px;
+            font-weight: 500;
+            transition: border-color .3s;
+        }
+
+        .conn-pill.connected {
+            border-color: var(--green);
+        }
+
+        .conn-pill.disconnected {
+            border-color: var(--red);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--muted);
+            transition: background .3s;
+        }
+
+        .conn-pill.connected .dot {
+            background: var(--green);
+            box-shadow: 0 0 6px var(--green);
+        }
+
+        .conn-pill.disconnected .dot {
+            background: var(--red);
+        }
+
+        /* ── Review toggle btn ───────────────────────────────── */
+        #reviewBtn {
+            padding: 6px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text);
+            transition: all .2s;
+        }
+
+        #reviewBtn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        /* ── Review bar ──────────────────────────────────────── */
+        #reviewBar {
+            display: none;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 14px 20px;
+            margin-bottom: 16px;
+            gap: 14px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        #reviewBar.visible {
+            display: flex;
+        }
+
+        #reviewBar label {
+            font-size: 12px;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+
+        #scrubber {
+            flex: 1;
+            min-width: 200px;
+            accent-color: var(--accent);
+            cursor: pointer;
+            height: 4px;
+        }
+
+        #scrubInfo {
+            font-size: 12px;
+            color: var(--muted);
+            white-space: nowrap;
+            min-width: 120px;
+            text-align: right;
+        }
+
+        .sess-jump-btn {
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text);
+            cursor: pointer;
+            transition: all .15s;
+        }
+
+        .sess-jump-btn:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ── Top grid ────────────────────────────────────────── */
+        .top-grid {
+            display: grid;
+            grid-template-columns: 240px 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        /* ── Cards ───────────────────────────────────────────── */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 18px;
+        }
+
+        .card-title {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--muted);
+            margin-bottom: 14px;
+        }
+
+        /* ── Gauge ───────────────────────────────────────────── */
+        .gauge-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .gauge-wrap {
+            position: relative;
+            width: 180px;
+            height: 115px;
+            margin: 0 auto;
+        }
+
+        .gauge-wrap svg {
+            overflow: visible;
+        }
+
+        #gaugeTrack {
+            stroke: var(--surface2);
+        }
+
+        #gaugeArc {
+            stroke: var(--accent);
+            stroke-linecap: round;
+            transition: stroke-dashoffset .15s, stroke .15s;
+        }
+
+        .gauge-value {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: -1px;
+            white-space: nowrap;
+        }
+
+        .gauge-unit {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 400;
+        }
+
+        .gauge-labels {
+            display: flex;
+            justify-content: space-between;
+            width: 180px;
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 4px;
+        }
+
+        .stat-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+            margin-top: 14px;
+            width: 100%;
+        }
+
+        .stat-box {
+            background: var(--surface2);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .stat-box .lbl {
+            font-size: 9px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .stat-box .v {
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        /* ── BPM card ────────────────────────────────────────── */
+        .bpm-card {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .bpm-big {
+            font-size: 52px;
+            font-weight: 700;
+            letter-spacing: -2px;
+            line-height: 1;
+            transition: color .2s;
+        }
+
+        .bpm-big.in-range {
+            color: var(--green);
+        }
+
+        .bpm-big.too-slow {
+            color: var(--amber);
+        }
+
+        .bpm-big.too-fast {
+            color: var(--red);
+        }
+
+        .bpm-lbl {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .bpm-range {
+            font-size: 10px;
+            color: var(--muted);
+        }
+
+        /* ── Status card ─────────────────────────────────────── */
+        .status-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .pulse-ring {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: var(--surface2);
+            border: 3px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            transition: border-color .2s, background .2s;
+        }
+
+        .pulse-ring.active {
+            border-color: var(--green);
+            background: rgba(34, 197, 94, .12);
+            animation: pulse-anim .5s ease-in-out infinite alternate;
+        }
+
+        @keyframes pulse-anim {
+            from {
+                box-shadow: 0 0 0 0 rgba(34, 197, 94, .4);
+            }
+
+            to {
+                box-shadow: 0 0 0 12px rgba(34, 197, 94, 0);
+            }
+        }
+
+        .count-big {
+            font-size: 44px;
+            font-weight: 700;
+            letter-spacing: -2px;
+        }
+
+        .status-lbl {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        /* ── Chart cards ─────────────────────────────────────── */
+        .chart-card {
+            padding-bottom: 10px;
+        }
+
+        .chart-wrap {
+            position: relative;
+            height: 150px;
+        }
+
+        /* ── Session panels ──────────────────────────────────── */
+        .sessions-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-top: 14px;
+        }
+
+        .sess-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 16px;
+        }
+
+        .sess-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .sess-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .sess-title {
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .sess-sub {
+            font-size: 11px;
+            color: var(--muted);
+            margin-left: auto;
+        }
+
+        .sess-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+        }
+
+        .sess-stat {
+            background: var(--surface2);
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+
+        .sess-stat .lbl {
+            font-size: 9px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .sess-stat .v {
+            font-size: 15px;
+            font-weight: 600;
+            margin-top: 3px;
+        }
+
+        .sess-empty {
+            font-size: 12px;
+            color: var(--muted);
+            text-align: center;
+            padding: 14px 0;
+        }
+
+        /* ── Log ─────────────────────────────────────────────── */
+        details {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            overflow: hidden;
+            margin-top: 14px;
+        }
+
+        summary {
+            padding: 11px 18px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            cursor: pointer;
+            list-style: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            user-select: none;
+        }
+
+        summary::-webkit-details-marker {
+            display: none;
+        }
+
+        summary::after {
+            content: '▾';
+            transition: transform .2s;
+        }
+
+        details[open] summary::after {
+            transform: rotate(180deg);
+        }
+
+        #log {
+            height: 150px;
+            overflow-y: auto;
+            padding: 8px 16px;
+            font-family: monospace;
+            font-size: 11px;
+            background: #0a0c10;
+            color: var(--muted);
+        }
+
+        .le {
+            padding: 2px 0;
+            border-bottom: 1px solid #1a1d26;
+        }
+
+        .le.data {
+            color: #fbbf24;
+        }
+
+        .le.ok {
+            color: var(--green);
+        }
+
+        .le.err {
+            color: var(--red);
+        }
+
+        @media (max-width: 860px) {
+            .top-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .gauge-card {
+                grid-column: span 2;
+            }
+
+            .sessions-row {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 540px) {
+            .top-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .gauge-card {
+                grid-column: span 1;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>VR CPR <span>Admin</span></h1>
+        <div class="header-right">
+            <button id="reviewBtn" onclick="toggleReview()">⏸ Review Mode</button>
+            <div class="conn-pill disconnected" id="connPill">
+                <div class="dot"></div>
+                <span id="connText">Disconnected</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Review / scrub bar -->
+    <div id="reviewBar">
+        <label>Scrub:</label>
+        <input type="range" id="scrubber" min="0" value="0" oninput="onScrub()">
+        <div id="scrubInfo">0 / 0 pts</div>
+        <div id="sessJumps"></div>
+    </div>
+
+    <!-- Top metric cards -->
+    <div class="top-grid">
+
+        <!-- Depth gauge -->
+        <div class="card gauge-card">
+            <div class="card-title">Live Depth</div>
+            <div class="gauge-wrap">
+                <svg viewBox="0 0 180 100" width="180" height="100">
+                    <path id="gaugeTrack" d="M14,92 A80,80 0 0,1 166,92" fill="none" stroke-width="12"
+                        stroke-linecap="round" />
+                    <path id="gaugeArc" d="M14,92 A80,80 0 0,1 166,92" fill="none" stroke-width="12" />
+                </svg>
+                <div class="gauge-value"><span id="depthVal">0.00</span><span class="gauge-unit"> in</span></div>
+            </div>
+            <div class="gauge-labels"><span>0"</span><span>1.25"</span><span>2.5"</span></div>
+            <div class="stat-grid">
+                <div class="stat-box">
+                    <div class="lbl">Min</div>
+                    <div class="v" id="depthMin">—</div>
+                </div>
+                <div class="stat-box">
+                    <div class="lbl">Avg</div>
+                    <div class="v" id="depthAvg">—</div>
+                </div>
+                <div class="stat-box">
+                    <div class="lbl">Max</div>
+                    <div class="v" id="depthMax">—</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BPM -->
+        <div class="card bpm-card">
+            <div class="card-title" style="align-self:flex-start">Compression Rate</div>
+            <div class="bpm-big" id="bpmVal">0</div>
+            <div class="bpm-lbl">CPM</div>
+            <div class="bpm-range">Target: 100 – 120 CPM</div>
+        </div>
+
+        <!-- Status + count -->
+        <div class="card status-card">
+            <div class="card-title" style="align-self:flex-start">Status</div>
+            <div class="pulse-ring" id="pulseRing">🫀</div>
+            <div class="status-lbl" id="statusLbl">Not Compressing</div>
+            <div class="count-big" id="countVal">0</div>
+            <div style="font-size:11px;color:var(--muted)">total compressions</div>
+        </div>
+
+    </div>
+
+    <!-- Charts (span full width) -->
+    <div class="card chart-card" style="margin-bottom:14px">
+        <div class="card-title" id="depthChartTitle">Compression Depth History</div>
+        <div class="chart-wrap" style="height:160px"><canvas id="depthChart"></canvas></div>
+    </div>
+
+    <div class="card chart-card">
+        <div class="card-title" id="bpmChartTitle">CPM History</div>
+        <div class="chart-wrap" style="height:130px"><canvas id="bpmChart"></canvas></div>
+    </div>
+
+    <!-- Session stat panels -->
+    <div class="sessions-row">
+        <div class="sess-card" id="sess0Card">
+            <div class="sess-header">
+                <span class="sess-title">Set 1</span>
+                <span class="sess-sub" id="sess0Sub">Waiting…</span>
+            </div>
+            <div id="sess0Stats" class="sess-empty">No data yet</div>
+        </div>
+        <div class="sess-card" id="sess1Card">
+            <div class="sess-header">
+                <span class="sess-title">Set 2</span>
+                <span class="sess-sub" id="sess1Sub">Waiting…</span>
+            </div>
+            <div id="sess1Stats" class="sess-empty">No data yet</div>
+        </div>
+    </div>
+
+    <!-- Raw log -->
+    <details>
+        <summary>📡 Raw Message Log <span id="logBadge"
+                style="margin-left:8px;background:var(--surface2);padding:1px 8px;border-radius:999px;font-size:10px">0</span>
+        </summary>
+        <div id="log"></div>
+    </details>
+
+    <script>
+        // ══════════════════════════════════════════════════════════════════
+        // Config
+        // ══════════════════════════════════════════════════════════════════
+        const WS_URL = "wss://cpr-server-production.up.railway.app/";
+        const DEPTH_MAX = 2.5;      // inches, gauge full-scale
+        const WINDOW_PTS = 120;      // points visible in live mode (~60 s)
+        const SESSION_COLORS = ['rgba(255,255,255,0.4)', 'rgba(255,255,255,0.4)'];
+
+        // ══════════════════════════════════════════════════════════════════
+        // Full history  (never trimmed)
+        // ══════════════════════════════════════════════════════════════════
+        const hist = {
+            labels: [],   // time strings
+            depth: [],   // float inches
+            bpm: [],   // float
+            total: [],   // int
+            comp: [],   // bool
+        };
+
+        // ══════════════════════════════════════════════════════════════════
+        // Session tracking
+        // ══════════════════════════════════════════════════════════════════
+        const sessions = [];           // [{startIdx, endIdx(exclusive)|null, data:[]}]
+        let lastTotal = -1;
+
+        function detectSession(idx, totalCompressions) {
+            if (sessions.length === 0) {
+                sessions.push({ startIdx: idx, endIdx: null, data: [] });
+                return;
+            }
+            const cur = sessions[sessions.length - 1];
+
+            // New session when totalCompressions drops back to a small value
+            // while a previous session had more compressions
+            if (totalCompressions < lastTotal && lastTotal > 3) {
+                cur.endIdx = idx;
+                sessions.push({ startIdx: idx, endIdx: null, data: [] });
+            }
+            sessions[sessions.length - 1].data.push(hist.depth[idx]);
+        }
+
+        function sessStats(data) {
+            const d = data.filter(v => v > 0.05);
+            if (!d.length) return null;
+            const min = Math.min(...d), max = Math.max(...d);
+            const avg = d.reduce((a, b) => a + b, 0) / d.length;
+            return { min, avg, max, n: data.length };
+        }
+
+        function renderSessionCards() {
+            for (let i = 0; i < 2; i++) {
+                const s = sessions[i];
+                const sub = document.getElementById(`sess${i}Sub`);
+                const con = document.getElementById(`sess${i}Stats`);
+                if (!s) { sub.textContent = 'Waiting…'; con.innerHTML = '<div class="sess-empty">No data yet</div>'; continue; }
+
+                const st = sessStats(s.data);
+                const cnt = s.data.length;
+                const done = s.endIdx !== null;
+                sub.textContent = done ? `${cnt} pts · done` : `${cnt} pts · live`;
+
+                if (!st) { con.innerHTML = '<div class="sess-empty">Collecting…</div>'; continue; }
+                con.innerHTML = `<div class="sess-stats">
+      <div class="sess-stat"><div class="lbl">Min</div><div class="v">${st.min.toFixed(2)}"</div></div>
+      <div class="sess-stat"><div class="lbl">Avg</div><div class="v">${st.avg.toFixed(2)}"</div></div>
+      <div class="sess-stat"><div class="lbl">Max</div><div class="v">${st.max.toFixed(2)}"</div></div>
+      <div class="sess-stat"><div class="lbl">Count</div><div class="v">${cnt}</div></div>
+    </div>`;
+            }
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // Gauge arc
+        // ══════════════════════════════════════════════════════════════════
+        const arcEl = document.getElementById('gaugeArc');
+        const ARC_LEN = Math.PI * 80; // r=80 half-circle
+        arcEl.style.strokeDasharray = ARC_LEN;
+        arcEl.style.strokeDashoffset = ARC_LEN;
+
+        function setGauge(depth) {
+            const pct = Math.min(depth / DEPTH_MAX, 1);
+            arcEl.style.strokeDashoffset = ARC_LEN * (1 - pct);
+            arcEl.style.stroke = pct >= 0.8 ? 'var(--green)' : pct >= 0.4 ? 'var(--accent)' : 'var(--muted)';
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // Chart.js — inline session-boundary plugin
+        // ══════════════════════════════════════════════════════════════════
+        const sessionLinePlugin = {
+            id: 'sessionLines',
+            afterDraw(chart) {
+                const { ctx, chartArea, scales } = chart;
+                const xScale = scales.x;
+                const boundaries = chart.options.plugins.sessionLines?.boundaries || [];
+                boundaries.forEach(({ idx, color }) => {
+                    // idx is index into hist; translate to visible index
+                    const visStart = chart.options.plugins.sessionLines?.visStart ?? 0;
+                    const localIdx = idx - visStart;
+                    if (localIdx < 0 || localIdx >= chart.data.labels.length) return;
+                    const x = xScale.getPixelForIndex(localIdx);
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.strokeStyle = color;
+                    ctx.lineWidth = 1.5;
+                    ctx.setLineDash([4, 4]);
+                    ctx.moveTo(x, chartArea.top);
+                    ctx.lineTo(x, chartArea.bottom);
+                    ctx.stroke();
+                    ctx.restore();
+                });
+            }
+        };
+        Chart.register(sessionLinePlugin);
+
+        // ══════════════════════════════════════════════════════════════════
+        // Chart creation
+        // ══════════════════════════════════════════════════════════════════
+        function makeChart(canvasId, label, color, yMin, yMax) {
+            const ctx = document.getElementById(canvasId).getContext('2d');
+            return new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label,
+                        data: [],
+                        borderColor: color,
+                        backgroundColor: color.replace('rgb(', 'rgba(').replace(')', ',0.07)'),
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { mode: 'index', intersect: false },
+                        sessionLines: { boundaries: [], visStart: 0 }
+                    },
+                    scales: {
+                        x: { ticks: { display: false, maxTicksLimit: 10 }, grid: { color: 'rgba(255,255,255,.04)' } },
+                        y: { min: yMin, suggestedMax: yMax, ticks: { color: '#64748b', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,.06)' } }
+                    }
+                }
+            });
+        }
+
+        const depthChart = makeChart('depthChart', 'Depth (in)', 'rgb(59,130,246)', 0, 3);
+        const bpmChart = makeChart('bpmChart', 'Rate (CPM)', 'rgb(168,85,247)', 0, 160);
+
+        // ══════════════════════════════════════════════════════════════════
+        // View state
+        // ══════════════════════════════════════════════════════════════════
+        let reviewMode = false;
+        let reviewOffset = 0;   // leading index of the visible window
+
+        function getWindow() {
+            const total = hist.labels.length;
+            if (!reviewMode) {
+                const start = Math.max(0, total - WINDOW_PTS);
+                return { start, end: total };
+            } else {
+                const start = Math.min(reviewOffset, Math.max(0, total - WINDOW_PTS));
+                const end = Math.min(total, start + WINDOW_PTS);
+                return { start, end };
+            }
+        }
+
+        let isChartsDirty = false;
+        
+        function _doRefreshCharts() {
+            const { start, end } = getWindow();
+            const labels = hist.labels.slice(start, end);
+            const depth = hist.depth.slice(start, end);
+            const bpm = hist.bpm.slice(start, end);
+
+            // Session boundary lines (only those within window)
+            const boundaries = sessions.slice(1).map((s, i) => ({
+                idx: s.startIdx,
+                color: SESSION_COLORS[(i + 1) % SESSION_COLORS.length]
+            }));
+
+            // Update Depth Chart
+            depthChart.data.labels = [...labels];
+            depthChart.data.datasets[0].data = [...depth];
+            depthChart.options.plugins.sessionLines.boundaries = boundaries;
+            depthChart.options.plugins.sessionLines.visStart = start;
+            depthChart.update('none');
+
+            // Update BPM Chart
+            bpmChart.data.labels = [...labels];
+            bpmChart.data.datasets[0].data = [...bpm];
+            bpmChart.options.plugins.sessionLines.boundaries = [...boundaries];
+            bpmChart.options.plugins.sessionLines.visStart = start;
+            bpmChart.update('none');
+
+            // Update scrubber
+            const scrubber = document.getElementById('scrubber');
+            const total = hist.labels.length;
+            scrubber.max = Math.max(0, total - WINDOW_PTS);
+            if (!reviewMode) {
+                scrubber.value = scrubber.max;
+                reviewOffset = parseInt(scrubber.max);
+            }
+            document.getElementById('scrubInfo').textContent =
+                `${start + 1} – ${end} / ${total} pts`;
+
+            // Chart titles
+            const suffix = reviewMode ? ` · ⏸ PAUSED (pts ${start + 1}–${end})` : ' · 🔴 Live';
+            document.getElementById('depthChartTitle').textContent = 'Compression Depth History' + suffix;
+            document.getElementById('bpmChartTitle').textContent = 'CPM History' + suffix;
+        }
+
+        function refreshCharts() {
+            if (isChartsDirty) return;
+            isChartsDirty = true;
+            requestAnimationFrame(() => {
+                isChartsDirty = false;
+                _doRefreshCharts();
+            });
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // UI update from incoming data
+        // ══════════════════════════════════════════════════════════════════
+        let isRecording = false;
+
+        function updateUI(d) {
+            const depth = d.compressionDepth || 0;
+            const bpm = d.compressionRate || 0;
+            const total = d.totalCompressions || 0;
+            const comp = !!d.isCompressing;
+            const now = new Date().toLocaleTimeString('en', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+            // 1. FILTER: only record when a set is actively happening
+            // Record when: 1-29 compressions OR when starting a new set (total resets to low number)
+            if (total > 0 && total <= 30) {
+                isRecording = true;
+            } else if (total === 0) {
+                // Between sets or not started yet
+                isRecording = false;
+            }
+
+            // Stop recording entirely if we already completed 2 full sessions
+            if (sessions.length >= 2 && sessions[1].endIdx !== null) {
+                isRecording = false;
+            }
+
+            // 2. ALWAYS UPDATE LIVE NUMBERS (gauges, text, heart pulse)
+            document.getElementById('depthVal').textContent = depth.toFixed(2);
+            setGauge(depth);
+
+            document.getElementById('bpmVal').textContent = Math.round(bpm);
+            const bpmEl = document.getElementById('bpmVal');
+            bpmEl.className = 'bpm-big' + (bpm >= 100 && bpm <= 120 ? ' in-range' : bpm > 120 ? ' too-fast' : ' too-slow');
+
+            document.getElementById('countVal').textContent = total;
+            document.getElementById('statusLbl').textContent = comp ? 'Compressing…' : 'Not Compressing';
+            document.getElementById('pulseRing').classList.toggle('active', comp);
+
+            // 3. HANDLE SESSION COMPLETION
+            // Mark session as ended when we hit 30 compressions
+            if (total >= 30 && sessions.length > 0) {
+                const cur = sessions[sessions.length - 1];
+                if (cur.endIdx === null) {
+                    cur.endIdx = hist.labels.length;
+                    renderSessionCards();
+                    
+                    // If we just finished session 2, automatically pause and switch to Review Mode
+                    if (sessions.length >= 2 && !reviewMode) toggleReview();
+                }
+            }
+
+            // 4. IF WE ARE NOT RECORDING (dead air / resting), IGNORE HISTORY
+            if (!isRecording) {
+                return; // drop dead air
+            }
+
+            // 4. PUSH TO HISTORY (recording is active)
+            const idx = hist.labels.length;
+            hist.labels.push(now);
+            hist.depth.push(depth);
+            hist.bpm.push(bpm);
+            hist.total.push(total);
+            hist.comp.push(comp);
+
+            // Session detection
+            detectSession(idx, total);
+            lastTotal = total;
+
+            // Overall session stats
+            const allDepth = hist.depth.filter(v => v > 0.05);
+            if (allDepth.length) {
+                const mn = Math.min(...allDepth), mx = Math.max(...allDepth);
+                const avg = allDepth.reduce((a, b) => a + b, 0) / allDepth.length;
+                document.getElementById('depthMin').textContent = mn.toFixed(2) + '"';
+                document.getElementById('depthAvg').textContent = avg.toFixed(2) + '"';
+                document.getElementById('depthMax').textContent = mx.toFixed(2) + '"';
+            }
+
+            renderSessionCards();
+            updateSessJumps();
+
+            // Only update charts in live mode
+
+            if (!reviewMode) refreshCharts();
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // Review mode
+        // ══════════════════════════════════════════════════════════════════
+        function toggleReview() {
+            reviewMode = !reviewMode;
+            const btn = document.getElementById('reviewBtn');
+            const bar = document.getElementById('reviewBar');
+            btn.textContent = reviewMode ? '▶ Live Mode' : '⏸ Review Mode';
+            btn.classList.toggle('active', reviewMode);
+            bar.classList.toggle('visible', reviewMode);
+            if (reviewMode) {
+                // Start scrubber at end
+                const scrubber = document.getElementById('scrubber');
+                scrubber.max = Math.max(0, hist.labels.length - WINDOW_PTS);
+                scrubber.value = scrubber.max;
+                reviewOffset = parseInt(scrubber.max);
+            }
+            refreshCharts();
+        }
+
+        function onScrub() {
+            reviewOffset = parseInt(document.getElementById('scrubber').value);
+            refreshCharts();
+        }
+
+        function jumpToSession(sessIdx) {
+            const s = sessions[sessIdx];
+            if (!s) return;
+            document.getElementById('scrubber').value = s.startIdx;
+            reviewOffset = s.startIdx;
+            refreshCharts();
+        }
+
+        function updateSessJumps() {
+            if (!reviewMode) return;
+            const container = document.getElementById('sessJumps');
+            container.innerHTML = '';
+            sessions.forEach((s, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'sess-jump-btn';
+                btn.textContent = `Session ${i + 1}`;
+                btn.onclick = () => jumpToSession(i);
+                container.appendChild(btn);
+            });
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // Logging
+        // ══════════════════════════════════════════════════════════════════
+        let logN = 0;
+        function log(msg, cls = '') {
+            const el = document.createElement('div');
+            el.className = 'le ' + cls;
+            const t = new Date().toLocaleTimeString('en', { hour12: false });
+            el.textContent = `[${t}] ${msg}`;
+            document.getElementById('log').prepend(el);
+            while (document.getElementById('log').children.length > 400)
+                document.getElementById('log').removeChild(document.getElementById('log').lastChild);
+            document.getElementById('logBadge').textContent = ++logN;
+        }
+
+        // ══════════════════════════════════════════════════════════════════
+        // WebSocket
+        // ══════════════════════════════════════════════════════════════════
+        let ws = null, reconnectTimer = null;
+
+        function connect() {
+            if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+            log(`Connecting → ${WS_URL}`);
+            ws = new WebSocket(WS_URL);
+
+            ws.onopen = () => {
+                document.getElementById('connPill').className = 'conn-pill connected';
+                document.getElementById('connText').textContent = 'Connected';
+                log('✅ Connected', 'ok');
+            };
+            ws.onclose = (e) => {
+                document.getElementById('connPill').className = 'conn-pill disconnected';
+                document.getElementById('connText').textContent = 'Disconnected';
+                log(`⚠️ Closed (${e.code}) — retry in 3 s`, 'err');
+                reconnectTimer = setTimeout(connect, 3000);
+            };
+            ws.onerror = () => {
+                log('❌ WebSocket error', 'err');
+                document.getElementById('connPill').className = 'conn-pill disconnected';
+                document.getElementById('connText').textContent = 'Error';
+            };
+            ws.onmessage = (e) => {
+                log(`📨 ${e.data}`, 'data');
+                try {
+                    const raw = JSON.parse(e.data);
+                    const p = raw.data || raw;
+                    if (typeof p.compressionDepth !== 'undefined') updateUI(p);
+                } catch (err) { log(`Parse error: ${err.message}`, 'err'); }
+            };
+        }
+
+        connect();
+        window.addEventListener('beforeunload', () => ws && ws.close());
+    </script>
+</body>
+
+</html>
