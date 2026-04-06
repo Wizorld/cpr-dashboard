@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { Paper, Table, Badge, Button, Group, Text, Modal, TextInput, Stack, Alert, Select, Pagination, ScrollArea, Box } from "@mantine/core";
 import { DatePickerInput } from "@mantine/dates";
 import { useDisclosure } from "@mantine/hooks";
-import { IconPlus, IconCheck, IconAlertCircle, IconCalendar, IconSearch } from "@tabler/icons-react";
+import { IconPlus, IconCheck, IconAlertCircle, IconCalendar, IconSearch, IconLock } from "@tabler/icons-react";
 import { activateDevice } from "@/lib/admin-actions";
 
 const PAGE_SIZE = 10;
@@ -127,7 +127,7 @@ export function DevicesTab({ devices, availableDevices }: DevicesTabProps) {
               <Button 
                 size="xs" 
                 radius="lg"
-                leftSection={<IconPlus size={14} />} 
+                leftSection={canActivate ? <IconPlus size={14} /> : <IconLock size={14} />} 
                 onClick={open} 
                 disabled={!canActivate}
                 style={{ 
@@ -283,7 +283,7 @@ export function DevicesTab({ devices, availableDevices }: DevicesTabProps) {
             <Button 
               type="submit" 
               loading={loading} 
-              leftSection={<IconCheck size={16} />} 
+              leftSection={(!selectedSlot || !startDate || !verificationId.trim()) ? <IconLock size={16} /> : <IconCheck size={16} />} 
               disabled={!selectedSlot || !startDate || !verificationId.trim()} 
               fullWidth
               radius="lg"

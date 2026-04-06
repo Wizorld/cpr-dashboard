@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Paper, Table, Badge, Button, Group, Text, TextInput, Pagination, Stack, Modal, Alert, Checkbox, ScrollArea, Box } from "@mantine/core";
 import { useDisclosure } from "@mantine/hooks";
-import { IconSearch, IconCheck, IconX, IconAlertCircle, IconTruckDelivery, IconPackageImport, IconPackage } from "@tabler/icons-react";
+import { IconSearch, IconCheck, IconX, IconAlertCircle, IconTruckDelivery, IconPackageImport, IconPackage, IconLock } from "@tabler/icons-react";
 import { approveAndAssign, rejectRequest, deliverRequest, confirmReturn } from "@/lib/system-admin-actions";
 
 const PAGE_SIZE = 10;
@@ -224,7 +224,7 @@ export function SystemRequestsTab({ requests, stock }: Props) {
                               <Button
                                 size="compact-xs" 
                                 radius="lg"
-                                leftSection={<IconCheck size={10} />}
+                                leftSection={availableStock.length < r.quantity ? <IconLock size={10} /> : <IconCheck size={10} />}
                                 onClick={() => openApproveModal(r)}
                                 disabled={availableStock.length < r.quantity}
                                 style={{ background: "rgba(52, 199, 89, 0.1)", color: "#34c759", border: "none" }}
@@ -337,7 +337,7 @@ export function SystemRequestsTab({ requests, stock }: Props) {
 
           {approveError && <Alert color="red" icon={<IconAlertCircle size={16} />} radius="lg">{approveError}</Alert>}
           <Button
-            leftSection={<IconCheck size={16} />}
+            leftSection={selectedStockIds.length !== approveReq?.quantity ? <IconLock size={16} /> : <IconCheck size={16} />}
             loading={approveLoading}
             onClick={handleApprove}
             disabled={selectedStockIds.length !== approveReq?.quantity}
